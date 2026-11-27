@@ -3,11 +3,14 @@ import type {
   HttpResponse,
   RequestError,
   ResponseTiming,
+  KeyValuePair,
 } from '../types/request';
 import {
   buildUrl,
   kvPairsToRecord,
   kvPairsToUrlEncoded,
+  encodeBasicAuth,
+  createKeyValuePair,
 } from '../utils/helpers';
 
 // ============================================================
@@ -22,11 +25,69 @@ export interface SendRequestResult {
 }
 
 /**
+ * Apply authentication headers if not explicitly overridden by user headers.
+ */
+function applyAuthHeaders(config: RequestConfig, headers: Record<string, string>): void {
+  const hasHeader = (name: string) =>
+    Object.keys(headers).some((k) => k.toLowerCase() === name.toLowerCase());
+
+  const { auth } = config;
+  if (!auth || auth.type === 'none') return;
+
+  switch (auth.type) {
+    case 'bearer': {
+      const token = auth.bearer.token.trim();
+      if (token && !hasHeader('authorization')) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+      break;
+    }
+    case 'basic': {
+      const { username, password } = auth.basic;
+      if ((username || password) && !hasHeader('authorization')) {
+        headers['Authorization'] = `Basic ${encodeBasicAuth(username, password)}`;
+      }
+      break;
+    }
+    case 'api-key': {
+      const key = auth.apiKey.key.trim();
+      if (key && auth.apiKey.addTo === 'header' && !hasHeader(key)) {
+        headers[key] = auth.apiKey.value;
+      }
+      break;
+    }
+  }
+}
+
+/**
+ * Combine user query params with API key query param if configured.
+ */
+function buildEffectiveParams(config: RequestConfig): KeyValuePair[] {
+  const { auth } = config;
+  if (
+    auth?.type === 'api-key' &&
+    auth.apiKey.addTo === 'query' &&
+    auth.apiKey.key.trim()
+  ) {
+    return [
+      ...config.params,
+      createKeyValuePair({
+        key: auth.apiKey.key.trim(),
+        value: auth.apiKey.value,
+        enabled: true,
+      }),
+    ];
+  }
+  return config.params;
+}
+
+/**
  * Build the fetch RequestInit from the RequestConfig.
- * Handles headers, body serialization, and content-type injection.
+ * Handles headers, auth, body serialization, and content-type injection.
  */
 function buildFetchInit(config: RequestConfig): RequestInit {
   const headers = kvPairsToRecord(config.headers);
+  applyAuthHeaders(config, headers);
 
   // Inject content-type if not already set by user
   const userHasContentType = Object.keys(headers)
@@ -105,8 +166,15 @@ function readHeaders(response: Response): Record<string, string> {
 /**
  * Classify fetch errors into typed RequestError.
  */
-function classifyError(error: unknown, url: string): RequestError {
+function classifyError(error: unknown, url: string, wasCancelled: boolean): RequestError {
   if (error instanceof DOMException && error.name === 'AbortError') {
+    if (wasCancelled) {
+      return {
+        type: 'aborted',
+        message: 'Request cancelled',
+        details: `The request to ${url} was cancelled by the user.`,
+      };
+    }
     return {
       type: 'timeout',
       message: 'Request timed out',
@@ -135,21 +203,43 @@ function classifyError(error: unknown, url: string): RequestError {
 /**
  * Main function: send an HTTP request and return the response.
  */
-export async function sendRequest(config: RequestConfig): Promise<SendRequestResult> {
+export async function sendRequest(
+  config: RequestConfig,
+  externalSignal?: AbortSignal
+): Promise<SendRequestResult> {
   const startTime = performance.now();
-  let abortController: AbortController | null = null;
+  const abortController = new AbortController();
   let timeoutId: ReturnType<typeof setTimeout> | null = null;
+  let wasCancelled = false;
+
+  const onExternalAbort = () => {
+    wasCancelled = true;
+    abortController.abort();
+  };
+
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      return {
+        error: {
+          type: 'aborted',
+          message: 'Request cancelled',
+          details: `The request to ${config.url} was cancelled before sending.`,
+        },
+      };
+    }
+    externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+  }
 
   try {
-    const finalUrl = normalizeUrl(buildUrl(config.url, config.params));
+    const effectiveParams = buildEffectiveParams(config);
+    const finalUrl = normalizeUrl(buildUrl(config.url, effectiveParams));
     const init = buildFetchInit(config);
 
-    // Set up abort controller for timeout
+    // Set up timeout abort
     if (config.timeout > 0) {
-      abortController = new AbortController();
-      timeoutId = setTimeout(() => abortController?.abort(), config.timeout);
-      init.signal = abortController.signal;
+      timeoutId = setTimeout(() => abortController.abort(), config.timeout);
     }
+    init.signal = abortController.signal;
 
     const fetchResponse = await fetch(finalUrl, init);
 
@@ -160,6 +250,7 @@ export async function sendRequest(config: RequestConfig): Promise<SendRequestRes
     const endTime = performance.now();
 
     if (timeoutId !== null) clearTimeout(timeoutId);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
 
     const timing: ResponseTiming = {
       startTime,
@@ -182,7 +273,8 @@ export async function sendRequest(config: RequestConfig): Promise<SendRequestRes
     return { response };
   } catch (error) {
     if (timeoutId !== null) clearTimeout(timeoutId);
-    return { error: classifyError(error, config.url) };
+    externalSignal?.removeEventListener('abort', onExternalAbort);
+    return { error: classifyError(error, config.url, wasCancelled) };
   }
 }
 

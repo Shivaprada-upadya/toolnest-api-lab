@@ -3,6 +3,7 @@ import type {
   KeyValuePair,
   RequestConfig,
   RequestBody,
+  RequestAuth,
   BodyType,
 } from '../types/request';
 
@@ -34,6 +35,15 @@ export function createDefaultBody(): RequestBody {
   };
 }
 
+export function createDefaultAuth(): RequestAuth {
+  return {
+    type: 'none',
+    bearer: { token: '' },
+    basic: { username: '', password: '' },
+    apiKey: { key: '', value: '', addTo: 'header' },
+  };
+}
+
 export function createDefaultRequest(partial?: Partial<RequestConfig>): RequestConfig {
   const now = Date.now();
   return {
@@ -47,12 +57,23 @@ export function createDefaultRequest(partial?: Partial<RequestConfig>): RequestC
       createKeyValuePair(),
     ],
     body: createDefaultBody(),
+    auth: createDefaultAuth(),
     timeout: 30000,
     followRedirects: true,
     createdAt: now,
     updatedAt: now,
     ...partial,
   };
+}
+
+/** Encode username & password to Base64 safely with UTF-8 support */
+export function encodeBasicAuth(username: string, password: string): string {
+  const bytes = new TextEncoder().encode(`${username}:${password}`);
+  let binary = '';
+  bytes.forEach((b) => {
+    binary += String.fromCharCode(b);
+  });
+  return btoa(binary);
 }
 
 /** Build a full URL with enabled query params appended */

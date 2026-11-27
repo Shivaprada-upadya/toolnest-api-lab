@@ -22,11 +22,14 @@ const RESPONSE_TABS: { id: ResponseTabId; label: string }[] = [
 
 interface ResponseViewerProps {
   state: RequestState;
+  onCancel?: () => void;
 }
 
-export default function ResponseViewer({ state }: ResponseViewerProps) {
+export default function ResponseViewer({ state, onCancel }: ResponseViewerProps) {
   const [activeTab, setActiveTab] = useState<ResponseTabId>('body');
   const [viewMode, setViewMode] = useState<BodyViewMode>('pretty');
+  const [wordWrap, setWordWrap] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const { status, response, error } = state;
 
@@ -43,7 +46,7 @@ export default function ResponseViewer({ state }: ResponseViewerProps) {
   if (status === 'loading') {
     return (
       <div className={styles.responseViewer}>
-        <LoadingState />
+        <LoadingState onCancel={onCancel} />
       </div>
     );
   }
@@ -68,6 +71,31 @@ export default function ResponseViewer({ state }: ResponseViewerProps) {
     value,
     enabled: true,
   }));
+
+  const handleCopyBody = async () => {
+    const textToCopy =
+      viewMode === 'pretty' && contentType === 'json'
+        ? prettyJson(response.body)
+        : response.body;
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
+
+  const handleDownloadBody = () => {
+    const ext = contentType === 'json' ? 'json' : contentType === 'html' ? 'html' : contentType === 'xml' ? 'xml' : 'txt';
+    const blob = new Blob([response.body], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `response.${ext}`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className={styles.responseViewer}>
@@ -110,18 +138,43 @@ export default function ResponseViewer({ state }: ResponseViewerProps) {
           </button>
         ))}
 
-        {/* View mode toggle (body tab only) */}
+        {/* View mode & body actions (body tab only) */}
         {activeTab === 'body' && response.body && (
-          <div className={styles.viewModeToggle}>
-            {(['pretty', 'raw'] as BodyViewMode[]).map((mode) => (
+          <div className={styles.bodyToolbar}>
+            <div className={styles.viewModeToggle}>
+              {(['pretty', 'raw', 'preview'] as BodyViewMode[]).map((mode) => (
+                <button
+                  key={mode}
+                  className={`${styles.viewModeBtn} ${viewMode === mode ? styles.viewModeBtnActive : ''}`}
+                  onClick={() => setViewMode(mode)}
+                >
+                  {mode.charAt(0).toUpperCase() + mode.slice(1)}
+                </button>
+              ))}
+            </div>
+            {viewMode !== 'preview' && (
               <button
-                key={mode}
-                className={`${styles.viewModeBtn} ${viewMode === mode ? styles.viewModeBtnActive : ''}`}
-                onClick={() => setViewMode(mode)}
+                className={`${styles.actionBtn} ${wordWrap ? styles.actionBtnActive : ''}`}
+                onClick={() => setWordWrap((v) => !v)}
+                title="Toggle word wrap"
               >
-                {mode.charAt(0).toUpperCase() + mode.slice(1)}
+                Wrap
               </button>
-            ))}
+            )}
+            <button
+              className={styles.actionBtn}
+              onClick={handleCopyBody}
+              title="Copy response body"
+            >
+              {copied ? 'Copied!' : 'Copy'}
+            </button>
+            <button
+              className={styles.actionBtn}
+              onClick={handleDownloadBody}
+              title="Download response body"
+            >
+              Save
+            </button>
           </div>
         )}
       </div>
@@ -133,6 +186,7 @@ export default function ResponseViewer({ state }: ResponseViewerProps) {
             body={response.body}
             contentType={contentType}
             viewMode={viewMode}
+            wordWrap={wordWrap}
           />
         )}
         {activeTab === 'headers' && (
@@ -170,9 +224,10 @@ interface BodyPanelProps {
   body: string;
   contentType: string;
   viewMode: BodyViewMode;
+  wordWrap: boolean;
 }
 
-function BodyPanel({ body, contentType, viewMode }: BodyPanelProps) {
+function BodyPanel({ body, contentType, viewMode, wordWrap }: BodyPanelProps) {
   const displayBody = useMemo(() => {
     if (viewMode === 'pretty' && contentType === 'json') {
       return prettyJson(body);
@@ -192,10 +247,40 @@ function BodyPanel({ body, contentType, viewMode }: BodyPanelProps) {
     );
   }
 
+  if (viewMode === 'preview') {
+    if (contentType === 'html') {
+      return (
+        <div className={styles.previewPanel}>
+          <iframe
+            className={styles.previewFrame}
+            sandbox=""
+            srcDoc={body}
+            title="Response HTML Preview"
+          />
+        </div>
+      );
+    }
+    return (
+      <div className={styles.bodyPanel}>
+        <div className={styles.bodyContent}>
+          <JsonHighlighter
+            code={contentType === 'json' ? prettyJson(body) : body}
+            isJson={contentType === 'json'}
+            wordWrap={wordWrap}
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.bodyPanel}>
       <div className={styles.bodyContent}>
-        <JsonHighlighter code={displayBody} isJson={contentType === 'json' && viewMode === 'pretty'} />
+        <JsonHighlighter
+          code={displayBody}
+          isJson={contentType === 'json' && viewMode === 'pretty'}
+          wordWrap={wordWrap}
+        />
       </div>
     </div>
   );
@@ -206,35 +291,53 @@ function BodyPanel({ body, contentType, viewMode }: BodyPanelProps) {
 interface JsonHighlighterProps {
   code: string;
   isJson: boolean;
+  wordWrap: boolean;
 }
 
-function JsonHighlighter({ code, isJson }: JsonHighlighterProps) {
-  if (!isJson) {
-    return <pre className={styles.codeBlock}>{code}</pre>;
-  }
+const JSON_TOKEN_RE = /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g;
 
-  // Simple tokenizer for JSON syntax highlighting
-  const highlighted = code.replace(
-    /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
-    (match) => {
+function JsonHighlighter({ code, isJson, wordWrap }: JsonHighlighterProps) {
+  const preClass = `${styles.codeBlock} ${wordWrap ? styles.codeBlockWrap : ''}`;
+
+  const nodes = useMemo(() => {
+    if (!isJson) return null;
+    const parts: React.ReactNode[] = [];
+    let lastIndex = 0;
+    let keyIdx = 0;
+
+    for (const match of code.matchAll(JSON_TOKEN_RE)) {
+      const idx = match.index ?? 0;
+      if (idx > lastIndex) {
+        parts.push(code.slice(lastIndex, idx));
+      }
+      const token = match[0];
       let cls = styles.jsonNumber;
-      if (/^"/.test(match)) {
-        cls = match.endsWith(':') ? styles.jsonKey : styles.jsonString;
-      } else if (/true|false/.test(match)) {
+      if (/^"/.test(token)) {
+        cls = token.endsWith(':') ? styles.jsonKey : styles.jsonString;
+      } else if (token === 'true' || token === 'false') {
         cls = styles.jsonBool;
-      } else if (/null/.test(match)) {
+      } else if (token === 'null') {
         cls = styles.jsonNull;
       }
-      return `<span class="${cls}">${match.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>`;
+      parts.push(
+        <span key={keyIdx++} className={cls}>
+          {token}
+        </span>
+      );
+      lastIndex = idx + token.length;
     }
-  );
 
-  return (
-    <pre
-      className={styles.codeBlock}
-      dangerouslySetInnerHTML={{ __html: highlighted }}
-    />
-  );
+    if (lastIndex < code.length) {
+      parts.push(code.slice(lastIndex));
+    }
+    return parts;
+  }, [code, isJson]);
+
+  if (!isJson) {
+    return <pre className={preClass}>{code}</pre>;
+  }
+
+  return <pre className={preClass}>{nodes}</pre>;
 }
 
 // ─── Timing Panel ─────────────────────────────────────────
@@ -295,7 +398,7 @@ function EmptyState() {
   );
 }
 
-function LoadingState() {
+function LoadingState({ onCancel }: { onCancel?: () => void }) {
   return (
     <div className={styles.emptyState}>
       <div className={styles.loadingRing}>
@@ -303,12 +406,22 @@ function LoadingState() {
       </div>
       <div className={styles.emptyTitle}>Sending request…</div>
       <div className={styles.emptyDesc}>Waiting for response from server</div>
+      {onCancel && (
+        <button className={styles.cancelBtn} onClick={onCancel}>
+          Cancel Request
+        </button>
+      )}
     </div>
   );
 }
 
 function ErrorState({ error }: { error: NonNullable<RequestState['error']> }) {
-  const iconColor = error.type === 'timeout' ? 'var(--accent-orange)' : 'var(--accent-red)';
+  const iconColor =
+    error.type === 'timeout'
+      ? 'var(--accent-orange)'
+      : error.type === 'aborted'
+      ? 'var(--text-secondary)'
+      : 'var(--accent-red)';
   return (
     <div className={styles.errorState}>
       <div className={styles.errorIcon} style={{ color: iconColor }}>

@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import type { RequestConfig, RequestState, TabId, KeyValuePair, BodyType } from '../types/request';
 import { getMethodColor } from '../utils/helpers';
 import KeyValueEditor from './KeyValueEditor';
+import AuthEditor from './AuthEditor';
+import SettingsEditor from './SettingsEditor';
 import styles from './RequestBuilder.module.css';
 
 // ============================================================
@@ -12,8 +14,10 @@ const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'params', label: 'Params' },
+  { id: 'auth', label: 'Auth' },
   { id: 'headers', label: 'Headers' },
   { id: 'body', label: 'Body' },
+  { id: 'settings', label: 'Settings' },
 ];
 
 interface RequestBuilderProps {
@@ -21,9 +25,10 @@ interface RequestBuilderProps {
   state: RequestState;
   onChange: (updates: Partial<RequestConfig>) => void;
   onSend: () => void;
+  onCancel?: () => void;
 }
 
-export default function RequestBuilder({ request, state, onChange, onSend }: RequestBuilderProps) {
+export default function RequestBuilder({ request, state, onChange, onSend, onCancel }: RequestBuilderProps) {
   const [activeTab, setActiveTab] = useState<TabId>('params');
   const [methodOpen, setMethodOpen] = useState(false);
 
@@ -31,6 +36,7 @@ export default function RequestBuilder({ request, state, onChange, onSend }: Req
   const paramCount = request.params.filter((p) => p.enabled && p.key.trim()).length;
   const headerCount = request.headers.filter((h) => h.enabled && h.key.trim()).length;
   const hasBody: boolean = request.body.type !== 'none' && Boolean(request.body.raw.trim() || request.body.formData.some(f => f.key.trim()) || request.body.urlEncoded.some(f => f.key.trim()));
+  const hasAuth: boolean = request.auth.type !== 'none';
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && request.url.trim()) onSend();
@@ -79,17 +85,17 @@ export default function RequestBuilder({ request, state, onChange, onSend }: Req
           autoCapitalize="off"
         />
 
-        {/* Send button */}
+        {/* Send / Cancel button */}
         <button
-          className={`${styles.sendBtn} ${isLoading ? styles.sendBtnLoading : ''}`}
-          onClick={isLoading ? undefined : onSend}
-          disabled={!request.url.trim()}
-          aria-label={isLoading ? 'Loading…' : 'Send request'}
+          className={`${styles.sendBtn} ${isLoading ? styles.sendBtnCancel : ''}`}
+          onClick={isLoading ? onCancel : onSend}
+          disabled={!isLoading && !request.url.trim()}
+          aria-label={isLoading ? 'Cancel request' : 'Send request'}
         >
           {isLoading ? (
             <>
               <span className={styles.btnSpinner} />
-              Loading
+              Cancel
             </>
           ) : (
             <>
@@ -107,6 +113,7 @@ export default function RequestBuilder({ request, state, onChange, onSend }: Req
         {TABS.map((tab) => {
           let badge: number | boolean = false;
           if (tab.id === 'params') badge = paramCount;
+          if (tab.id === 'auth') badge = hasAuth;
           if (tab.id === 'headers') badge = headerCount;
           if (tab.id === 'body') badge = hasBody;
 
@@ -139,6 +146,12 @@ export default function RequestBuilder({ request, state, onChange, onSend }: Req
             label="Query Parameters"
           />
         )}
+        {activeTab === 'auth' && (
+          <AuthEditor
+            auth={request.auth}
+            onChange={(auth) => onChange({ auth })}
+          />
+        )}
         {activeTab === 'headers' && (
           <KeyValueEditor
             pairs={request.headers}
@@ -155,6 +168,12 @@ export default function RequestBuilder({ request, state, onChange, onSend }: Req
             urlEncoded={request.body.urlEncoded}
             onChange={(updates) => onChange({ body: { ...request.body, ...updates } })}
             method={request.method}
+          />
+        )}
+        {activeTab === 'settings' && (
+          <SettingsEditor
+            request={request}
+            onChange={onChange}
           />
         )}
       </div>

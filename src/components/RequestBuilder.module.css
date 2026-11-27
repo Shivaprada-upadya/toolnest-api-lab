@@ -140,6 +140,15 @@
   color: var(--text-secondary);
   cursor: wait;
 }
+.sendBtnCancel {
+  background: rgba(248, 81, 73, 0.14);
+  border-color: rgba(248, 81, 73, 0.45);
+  color: var(--accent-red);
+  cursor: pointer;
+}
+.sendBtnCancel:hover:not(:disabled) {
+  background: rgba(248, 81, 73, 0.24);
+}
 
 .btnSpinner {
   width: 12px;

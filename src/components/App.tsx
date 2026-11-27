@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import type { RequestConfig, RequestState } from '../types/request';
 import { createDefaultRequest, generateId } from '../utils/helpers';
 import { sendRequest } from '../engine/httpClient';
@@ -18,6 +18,7 @@ export default function App() {
   const [activeRequestId, setActiveRequestId] = useState<string>(requests[0]!.id);
   const [requestStates, setRequestStates] = useState<Record<string, RequestState>>({});
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const abortControllersRef = useRef<Record<string, AbortController>>({});
 
   const activeRequest = requests.find((r) => r.id === activeRequestId) ?? requests[0]!;
   const activeState: RequestState = requestStates[activeRequestId] ?? {
@@ -41,13 +42,23 @@ export default function App() {
   const handleSend = useCallback(async () => {
     if (!activeRequest.url.trim()) return;
 
+    // Abort any existing in-flight request for this tab
+    abortControllersRef.current[activeRequestId]?.abort();
+    const controller = new AbortController();
+    abortControllersRef.current[activeRequestId] = controller;
+
     // Set loading state
     setRequestStates((prev) => ({
       ...prev,
       [activeRequestId]: { status: 'loading', response: null, error: null },
     }));
 
-    const result = await sendRequest(activeRequest);
+    const result = await sendRequest(activeRequest, controller.signal);
+
+    // Clean up controller reference if it's still the active one
+    if (abortControllersRef.current[activeRequestId] === controller) {
+      delete abortControllersRef.current[activeRequestId];
+    }
 
     setRequestStates((prev) => ({
       ...prev,
@@ -59,6 +70,11 @@ export default function App() {
     }));
   }, [activeRequest, activeRequestId]);
 
+  // Cancel the in-flight HTTP request for the active tab
+  const handleCancel = useCallback(() => {
+    abortControllersRef.current[activeRequestId]?.abort();
+  }, [activeRequestId]);
+
   // Create a new request tab
   const handleNewRequest = useCallback(() => {
     const newReq = createDefaultRequest({ name: 'New Request' });
@@ -68,6 +84,8 @@ export default function App() {
 
   // Close a request tab
   const handleCloseRequest = useCallback((id: string) => {
+    abortControllersRef.current[id]?.abort();
+    delete abortControllersRef.current[id];
     setRequests((prev) => {
       const remaining = prev.filter((r) => r.id !== id);
       if (remaining.length === 0) {
@@ -124,7 +142,7 @@ export default function App() {
           </div>
         </div>
         <div className={styles.titlebarRight}>
-          <span className={styles.phase}>Phase 1</span>
+          <span className={styles.phase}>Phase 2</span>
         </div>
       </header>
 
@@ -173,8 +191,9 @@ export default function App() {
               state={activeState}
               onChange={updateRequest}
               onSend={handleSend}
+              onCancel={handleCancel}
             />
-            <ResponseViewer state={activeState} />
+            <ResponseViewer state={activeState} onCancel={handleCancel} />
           </div>
         </main>
       </div>

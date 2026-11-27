@@ -14,6 +14,25 @@ export interface KeyValuePair {
 
 export type BodyType = 'none' | 'json' | 'form-data' | 'x-www-form-urlencoded' | 'raw' | 'binary';
 
+export type AuthType = 'none' | 'bearer' | 'basic' | 'api-key';
+export type ApiKeyLocation = 'header' | 'query';
+
+export interface RequestAuth {
+  type: AuthType;
+  bearer: {
+    token: string;
+  };
+  basic: {
+    username: string;
+    password: string;
+  };
+  apiKey: {
+    key: string;
+    value: string;
+    addTo: ApiKeyLocation;
+  };
+}
+
 export interface RequestBody {
   type: BodyType;
   raw: string;
@@ -29,6 +48,7 @@ export interface RequestConfig {
   params: KeyValuePair[];
   headers: KeyValuePair[];
   body: RequestBody;
+  auth: RequestAuth;
   timeout: number; // ms, 0 = no timeout
   followRedirects: boolean;
   createdAt: number;
@@ -56,7 +76,7 @@ export interface HttpResponse {
 }
 
 export interface RequestError {
-  type: 'network' | 'timeout' | 'cors' | 'parse' | 'unknown';
+  type: 'network' | 'timeout' | 'aborted' | 'cors' | 'parse' | 'unknown';
   message: string;
   details?: string;
 }
