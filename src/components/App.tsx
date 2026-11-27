@@ -1,7 +1,18 @@
-import React, { useState, useCallback, useRef } from 'react';
-import type { RequestConfig, RequestState } from '../types/request';
-import { createDefaultRequest, generateId } from '../utils/helpers';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
+import type { RequestConfig, RequestState, Collection, HistoryEntry } from '../types/request';
+import { createDefaultRequest, createDefaultAuth, generateId } from '../utils/helpers';
 import { sendRequest } from '../engine/httpClient';
+import {
+  loadWorkspace,
+  saveWorkspace,
+  getCollections,
+  saveCollection,
+  deleteCollection,
+  getHistory,
+  addHistoryEntry,
+  deleteHistoryEntry,
+  clearHistory,
+} from '../storage/db';
 import Sidebar from './Sidebar';
 import RequestBuilder from './RequestBuilder';
 import ResponseViewer from './ResponseViewer';
@@ -17,8 +28,51 @@ export default function App() {
   ]);
   const [activeRequestId, setActiveRequestId] = useState<string>(requests[0]!.id);
   const [requestStates, setRequestStates] = useState<Record<string, RequestState>>({});
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const abortControllersRef = useRef<Record<string, AbortController>>({});
+  const hydratedRef = useRef(false);
+
+  // Hydrate workspace, collections, and history from IndexedDB on mount
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      const [ws, cols, hist] = await Promise.all([
+        loadWorkspace(),
+        getCollections(),
+        getHistory(),
+      ]);
+      if (!mounted) return;
+      if (ws && ws.requests.length > 0) {
+        // Ensure backward-compatible defaults for older stored requests
+        const normalized = ws.requests.map((r) => ({
+          ...r,
+          auth: r.auth ?? createDefaultAuth(),
+        }));
+        setRequests(normalized);
+        const validActive = normalized.some((r) => r.id === ws.activeRequestId)
+          ? ws.activeRequestId
+          : normalized[0]!.id;
+        setActiveRequestId(validActive);
+      }
+      setCollections(cols);
+      setHistory(hist);
+      hydratedRef.current = true;
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Auto-persist open tabs to IndexedDB (debounced)
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    const timer = setTimeout(() => {
+      void saveWorkspace(requests, activeRequestId);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [requests, activeRequestId]);
 
   const activeRequest = requests.find((r) => r.id === activeRequestId) ?? requests[0]!;
   const activeState: RequestState = requestStates[activeRequestId] ?? {
@@ -68,6 +122,21 @@ export default function App() {
         error: result.error ?? null,
       },
     }));
+
+    // Record in local history (skip user-cancelled requests? or record all; recording non-aborted is cleaner)
+    if (result.error?.type !== 'aborted') {
+      const entry: HistoryEntry = {
+        id: generateId(),
+        request: structuredClone(activeRequest),
+        status: result.response?.status,
+        statusText: result.response?.statusText,
+        durationMs: result.response?.timing.durationMs,
+        errorMessage: result.error?.message,
+        timestamp: Date.now(),
+      };
+      setHistory((prev) => [entry, ...prev].slice(0, 100));
+      void addHistoryEntry(entry);
+    }
   }, [activeRequest, activeRequestId]);
 
   // Cancel the in-flight HTTP request for the active tab
@@ -116,6 +185,102 @@ export default function App() {
     setActiveRequestId(dup.id);
   }, [requests]);
 
+  // ─── Collections & History Handlers ─────────────────────
+  const handleCreateCollection = useCallback((name: string) => {
+    const now = Date.now();
+    const col: Collection = {
+      id: generateId(),
+      name,
+      requests: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    setCollections((prev) => [col, ...prev]);
+    void saveCollection(col);
+  }, []);
+
+  const handleDeleteCollection = useCallback((id: string) => {
+    setCollections((prev) => prev.filter((c) => c.id !== id));
+    void deleteCollection(id);
+  }, []);
+
+  const handleSaveToCollection = useCallback(
+    (target: { collectionId?: string; newCollectionName?: string }, name: string) => {
+      const now = Date.now();
+      const snapshot: RequestConfig = {
+        ...structuredClone(activeRequest),
+        id: generateId(),
+        name,
+        updatedAt: now,
+      };
+
+      // Also update the active tab's name to match
+      updateRequest({ name });
+
+      if (target.newCollectionName) {
+        const newCol: Collection = {
+          id: generateId(),
+          name: target.newCollectionName,
+          requests: [snapshot],
+          createdAt: now,
+          updatedAt: now,
+        };
+        setCollections((prev) => [newCol, ...prev]);
+        void saveCollection(newCol);
+      } else if (target.collectionId) {
+        setCollections((prev) =>
+          prev.map((c) => {
+            if (c.id !== target.collectionId) return c;
+            const updated: Collection = {
+              ...c,
+              requests: [...c.requests, snapshot],
+              updatedAt: now,
+            };
+            void saveCollection(updated);
+            return updated;
+          })
+        );
+      }
+    },
+    [activeRequest, updateRequest]
+  );
+
+  const handleOpenSavedRequest = useCallback((saved: RequestConfig) => {
+    const cloned: RequestConfig = {
+      ...structuredClone(saved),
+      auth: saved.auth ?? createDefaultAuth(),
+      id: generateId(),
+      updatedAt: Date.now(),
+    };
+    setRequests((prev) => [...prev, cloned]);
+    setActiveRequestId(cloned.id);
+  }, []);
+
+  const handleDeleteSavedRequest = useCallback((collectionId: string, requestId: string) => {
+    setCollections((prev) =>
+      prev.map((c) => {
+        if (c.id !== collectionId) return c;
+        const updated: Collection = {
+          ...c,
+          requests: c.requests.filter((r) => r.id !== requestId),
+          updatedAt: Date.now(),
+        };
+        void saveCollection(updated);
+        return updated;
+      })
+    );
+  }, []);
+
+  const handleDeleteHistoryEntry = useCallback((id: string) => {
+    setHistory((prev) => prev.filter((h) => h.id !== id));
+    void deleteHistoryEntry(id);
+  }, []);
+
+  const handleClearHistory = useCallback(() => {
+    setHistory([]);
+    void clearHistory();
+  }, []);
+
   return (
     <div className={styles.app}>
       {/* Titlebar */}
@@ -142,7 +307,7 @@ export default function App() {
           </div>
         </div>
         <div className={styles.titlebarRight}>
-          <span className={styles.phase}>Phase 2</span>
+          <span className={styles.phase}>Phase 3</span>
         </div>
       </header>
 
@@ -153,10 +318,18 @@ export default function App() {
             requests={requests}
             activeRequestId={activeRequestId}
             requestStates={requestStates}
+            collections={collections}
+            history={history}
             onSelectRequest={setActiveRequestId}
             onNewRequest={handleNewRequest}
             onDuplicateRequest={handleDuplicateRequest}
             onCloseRequest={handleCloseRequest}
+            onCreateCollection={handleCreateCollection}
+            onDeleteCollection={handleDeleteCollection}
+            onOpenSavedRequest={handleOpenSavedRequest}
+            onDeleteSavedRequest={handleDeleteSavedRequest}
+            onDeleteHistoryEntry={handleDeleteHistoryEntry}
+            onClearHistory={handleClearHistory}
           />
         )}
 
@@ -189,9 +362,11 @@ export default function App() {
             <RequestBuilder
               request={activeRequest}
               state={activeState}
+              collections={collections}
               onChange={updateRequest}
               onSend={handleSend}
               onCancel={handleCancel}
+              onSaveToCollection={handleSaveToCollection}
             />
             <ResponseViewer state={activeState} onCancel={handleCancel} />
           </div>

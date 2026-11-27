@@ -90,3 +90,23 @@ export interface RequestState {
 export type TabId = 'params' | 'headers' | 'body' | 'auth' | 'settings';
 export type ResponseTabId = 'body' | 'headers' | 'timing' | 'cookies';
 export type BodyViewMode = 'pretty' | 'raw' | 'preview';
+
+export type SidebarSection = 'tabs' | 'collections' | 'history';
+
+export interface Collection {
+  id: string;
+  name: string;
+  requests: RequestConfig[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface HistoryEntry {
+  id: string;
+  request: RequestConfig;
+  status?: number;
+  statusText?: string;
+  durationMs?: number;
+  errorMessage?: string;
+  timestamp: number;
+}

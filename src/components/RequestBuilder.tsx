@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { RequestConfig, RequestState, TabId, KeyValuePair, BodyType } from '../types/request';
+import type { RequestConfig, RequestState, TabId, KeyValuePair, BodyType, Collection } from '../types/request';
 import { getMethodColor } from '../utils/helpers';
 import KeyValueEditor from './KeyValueEditor';
 import AuthEditor from './AuthEditor';
@@ -23,14 +23,28 @@ const TABS: { id: TabId; label: string }[] = [
 interface RequestBuilderProps {
   request: RequestConfig;
   state: RequestState;
+  collections: Collection[];
   onChange: (updates: Partial<RequestConfig>) => void;
   onSend: () => void;
   onCancel?: () => void;
+  onSaveToCollection: (target: { collectionId?: string; newCollectionName?: string }, name: string) => void;
 }
 
-export default function RequestBuilder({ request, state, onChange, onSend, onCancel }: RequestBuilderProps) {
+export default function RequestBuilder({
+  request,
+  state,
+  collections,
+  onChange,
+  onSend,
+  onCancel,
+  onSaveToCollection,
+}: RequestBuilderProps) {
   const [activeTab, setActiveTab] = useState<TabId>('params');
   const [methodOpen, setMethodOpen] = useState(false);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [saveName, setSaveName] = useState(request.name);
+  const [selectedColId, setSelectedColId] = useState<string>('');
+  const [newColName, setNewColName] = useState('');
 
   // Count enabled, non-empty items in a tab (for badge)
   const paramCount = request.params.filter((p) => p.enabled && p.key.trim()).length;
@@ -106,6 +120,98 @@ export default function RequestBuilder({ request, state, onChange, onSend, onCan
             </>
           )}
         </button>
+
+        {/* Save to Collection button */}
+        <div className={styles.saveWrapper}>
+          <button
+            type="button"
+            className={styles.saveBtn}
+            onClick={() => {
+              setSaveName(request.name || 'New Request');
+              setSelectedColId(collections[0]?.id ?? '');
+              setNewColName('');
+              setSaveOpen((v) => !v);
+            }}
+            title="Save request to collection"
+          >
+            Save
+          </button>
+
+          {saveOpen && (
+            <>
+              <div className={styles.dropdownOverlay} onClick={() => setSaveOpen(false)} />
+              <form
+                className={styles.savePopover}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const trimmedNew = newColName.trim();
+                  if (!trimmedNew && !selectedColId) return;
+                  onSaveToCollection(
+                    trimmedNew ? { newCollectionName: trimmedNew } : { collectionId: selectedColId },
+                    saveName.trim() || 'Untitled Request'
+                  );
+                  setSaveOpen(false);
+                }}
+              >
+                <div className={styles.saveTitle}>Save to Collection</div>
+                <input
+                  type="text"
+                  className={styles.saveInput}
+                  value={saveName}
+                  onChange={(e) => setSaveName(e.target.value)}
+                  placeholder="Request name"
+                />
+                {collections.length > 0 && (
+                  <select
+                    className={styles.saveSelect}
+                    value={newColName.trim() ? '__new__' : selectedColId}
+                    onChange={(e) => {
+                      if (e.target.value === '__new__') {
+                        setSelectedColId('');
+                      } else {
+                        setSelectedColId(e.target.value);
+                        setNewColName('');
+                      }
+                    }}
+                  >
+                    {collections.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                    <option value="__new__">+ New collection…</option>
+                  </select>
+                )}
+                {(collections.length === 0 || !selectedColId || newColName.trim() !== '') && (
+                  <input
+                    type="text"
+                    className={styles.saveInput}
+                    value={newColName}
+                    onChange={(e) => setNewColName(e.target.value)}
+                    placeholder="New collection name…"
+                    autoFocus={collections.length === 0}
+                  />
+                )}
+                <div className={styles.saveActions}>
+                  <button
+                    type="button"
+                    className={styles.saveCancelBtn}
+                    onClick={() => setSaveOpen(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className={styles.saveConfirmBtn}
+                    disabled={!newColName.trim() && !selectedColId}
+                  >
+                    Save
+                  </button>
+                </div>
+              </form>
+            </>
+          )}
+        </div>
       </div>
 
       {/* ─── Tabs ────────────────────────────────────────── */}
