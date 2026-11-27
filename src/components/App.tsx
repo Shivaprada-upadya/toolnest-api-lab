@@ -1,0 +1,232 @@
+import React, { useState, useCallback } from 'react';
+import type { RequestConfig, RequestState } from '../types/request';
+import { createDefaultRequest, generateId } from '../utils/helpers';
+import { sendRequest } from '../engine/httpClient';
+import Sidebar from './Sidebar';
+import RequestBuilder from './RequestBuilder';
+import ResponseViewer from './ResponseViewer';
+import styles from './App.module.css';
+
+// ============================================================
+// Root application component
+// ============================================================
+
+export default function App() {
+  const [requests, setRequests] = useState<RequestConfig[]>([
+    createDefaultRequest({ name: 'New Request' }),
+  ]);
+  const [activeRequestId, setActiveRequestId] = useState<string>(requests[0]!.id);
+  const [requestStates, setRequestStates] = useState<Record<string, RequestState>>({});
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+
+  const activeRequest = requests.find((r) => r.id === activeRequestId) ?? requests[0]!;
+  const activeState: RequestState = requestStates[activeRequestId] ?? {
+    status: 'idle',
+    response: null,
+    error: null,
+  };
+
+  // Update the active request config
+  const updateRequest = useCallback((updates: Partial<RequestConfig>) => {
+    setRequests((prev) =>
+      prev.map((r) =>
+        r.id === activeRequestId
+          ? { ...r, ...updates, updatedAt: Date.now() }
+          : r
+      )
+    );
+  }, [activeRequestId]);
+
+  // Send the HTTP request
+  const handleSend = useCallback(async () => {
+    if (!activeRequest.url.trim()) return;
+
+    // Set loading state
+    setRequestStates((prev) => ({
+      ...prev,
+      [activeRequestId]: { status: 'loading', response: null, error: null },
+    }));
+
+    const result = await sendRequest(activeRequest);
+
+    setRequestStates((prev) => ({
+      ...prev,
+      [activeRequestId]: {
+        status: result.error ? 'error' : 'success',
+        response: result.response ?? null,
+        error: result.error ?? null,
+      },
+    }));
+  }, [activeRequest, activeRequestId]);
+
+  // Create a new request tab
+  const handleNewRequest = useCallback(() => {
+    const newReq = createDefaultRequest({ name: 'New Request' });
+    setRequests((prev) => [...prev, newReq]);
+    setActiveRequestId(newReq.id);
+  }, []);
+
+  // Close a request tab
+  const handleCloseRequest = useCallback((id: string) => {
+    setRequests((prev) => {
+      const remaining = prev.filter((r) => r.id !== id);
+      if (remaining.length === 0) {
+        const newReq = createDefaultRequest({ name: 'New Request' });
+        setActiveRequestId(newReq.id);
+        return [newReq];
+      }
+      if (id === activeRequestId) {
+        const idx = prev.findIndex((r) => r.id === id);
+        const nextReq = remaining[Math.max(0, idx - 1)]!;
+        setActiveRequestId(nextReq.id);
+      }
+      return remaining;
+    });
+    setRequestStates((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+  }, [activeRequestId]);
+
+  // Duplicate a request
+  const handleDuplicateRequest = useCallback((id: string) => {
+    const src = requests.find((r) => r.id === id);
+    if (!src) return;
+    const dup = { ...src, id: generateId(), name: `${src.name} (copy)`, createdAt: Date.now(), updatedAt: Date.now() };
+    setRequests((prev) => [...prev, dup]);
+    setActiveRequestId(dup.id);
+  }, [requests]);
+
+  return (
+    <div className={styles.app}>
+      {/* Titlebar */}
+      <header className={styles.titlebar}>
+        <div className={styles.titlebarLeft}>
+          <button
+            className={styles.sidebarToggle}
+            onClick={() => setSidebarOpen((v) => !v)}
+            title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+            aria-label="Toggle sidebar"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+              <rect x="1" y="2" width="14" height="1.5" rx="0.75" />
+              <rect x="1" y="7.25" width="14" height="1.5" rx="0.75" />
+              <rect x="1" y="12.5" width="14" height="1.5" rx="0.75" />
+            </svg>
+          </button>
+          <div className={styles.logo}>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <circle cx="10" cy="10" r="9" stroke="var(--accent-blue)" strokeWidth="1.5" />
+              <path d="M6 10h8M10 6l4 4-4 4" stroke="var(--accent-blue)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span className={styles.logoText}>ToolNest API Lab</span>
+          </div>
+        </div>
+        <div className={styles.titlebarRight}>
+          <span className={styles.phase}>Phase 1</span>
+        </div>
+      </header>
+
+      <div className={styles.workspace}>
+        {/* Sidebar */}
+        {sidebarOpen && (
+          <Sidebar
+            requests={requests}
+            activeRequestId={activeRequestId}
+            requestStates={requestStates}
+            onSelectRequest={setActiveRequestId}
+            onNewRequest={handleNewRequest}
+            onDuplicateRequest={handleDuplicateRequest}
+            onCloseRequest={handleCloseRequest}
+          />
+        )}
+
+        {/* Main content */}
+        <main className={styles.main}>
+          {/* Tab bar */}
+          <div className={styles.tabBar}>
+            {requests.map((req) => {
+              const state = requestStates[req.id];
+              return (
+                <RequestTab
+                  key={req.id}
+                  request={req}
+                  state={state}
+                  isActive={req.id === activeRequestId}
+                  onClick={() => setActiveRequestId(req.id)}
+                  onClose={() => handleCloseRequest(req.id)}
+                />
+              );
+            })}
+            <button className={styles.newTabBtn} onClick={handleNewRequest} title="New request">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+                <path d="M6 1v10M1 6h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+            </button>
+          </div>
+
+          {/* Request + Response split */}
+          <div className={styles.content}>
+            <RequestBuilder
+              request={activeRequest}
+              state={activeState}
+              onChange={updateRequest}
+              onSend={handleSend}
+            />
+            <ResponseViewer state={activeState} />
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+// ─── Request Tab ───────────────────────────────────────────
+
+interface RequestTabProps {
+  request: RequestConfig;
+  state: RequestState | undefined;
+  isActive: boolean;
+  onClick: () => void;
+  onClose: () => void;
+}
+
+function RequestTab({ request, state, isActive, onClick, onClose }: RequestTabProps) {
+  const methodColors: Record<string, string> = {
+    GET: '#3fb950', POST: '#388bfd', PUT: '#d29922',
+    PATCH: '#bc8cff', DELETE: '#f85149', HEAD: '#39d353', OPTIONS: '#8b949e',
+  };
+  const color = methodColors[request.method] ?? '#8b949e';
+
+  return (
+    <div
+      className={`${styles.tab} ${isActive ? styles.tabActive : ''}`}
+      onClick={onClick}
+      role="tab"
+      aria-selected={isActive}
+      tabIndex={0}
+      onKeyDown={(e) => e.key === 'Enter' && onClick()}
+    >
+      <span className={styles.tabMethod} style={{ color }}>
+        {request.method}
+      </span>
+      <span className={styles.tabName}>
+        {request.name || 'Untitled'}
+      </span>
+      {state?.status === 'loading' && (
+        <span className={styles.tabSpinner} aria-label="Loading" />
+      )}
+      <button
+        className={styles.tabClose}
+        onClick={(e) => { e.stopPropagation(); onClose(); }}
+        title="Close tab"
+        aria-label="Close tab"
+      >
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor">
+          <path d="M1 1l8 8M9 1L1 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      </button>
+    </div>
+  );
+}

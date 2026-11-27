@@ -1,0 +1,188 @@
+.editor {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* ─── Header ─────────────────────────── */
+.editorHeader {
+  display: flex;
+  align-items: center;
+  padding: 7px 12px;
+  gap: 8px;
+  border-bottom: 1px solid var(--border-secondary);
+  flex-shrink: 0;
+  background: var(--bg-primary);
+}
+
+.editorLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  flex: 1;
+}
+
+.editorCount {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.addBtn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--border-primary);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 500;
+  transition: all var(--transition-fast);
+}
+.addBtn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+/* ─── Column labels ──────────────────── */
+.colLabels {
+  display: grid;
+  grid-template-columns: 28px 1fr 1fr 28px;
+  padding: 4px 0;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-secondary);
+  flex-shrink: 0;
+}
+
+.colCheck, .colActions { }
+.colKey, .colValue {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  padding: 0 8px;
+}
+
+/* ─── Rows ───────────────────────────── */
+.rows {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 28px 1fr 1fr 28px;
+  border-bottom: 1px solid var(--border-secondary);
+  align-items: center;
+  min-height: 32px;
+  transition: background var(--transition-fast);
+}
+.row:hover {
+  background: var(--bg-secondary);
+}
+.row:hover .deleteBtn {
+  opacity: 1;
+}
+
+.rowDisabled {
+  opacity: 0.45;
+}
+
+/* ─── Checkbox ───────────────────────── */
+.checkLabel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  height: 100%;
+  padding: 0 6px;
+}
+
+.checkbox {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  width: 0;
+  height: 0;
+}
+
+.checkCustom {
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--border-primary);
+  border-radius: 3px;
+  background: var(--bg-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all var(--transition-fast);
+}
+
+.checkbox:checked + .checkCustom {
+  background: var(--accent-blue);
+  border-color: var(--accent-blue);
+}
+.checkbox:checked + .checkCustom::after {
+  content: '';
+  display: block;
+  width: 5px;
+  height: 3px;
+  border-left: 1.5px solid #fff;
+  border-bottom: 1.5px solid #fff;
+  transform: rotate(-45deg) translateY(-1px);
+}
+
+/* ─── Inputs ─────────────────────────── */
+.keyInput,
+.valueInput {
+  width: 100%;
+  height: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  background: transparent;
+  border: none;
+  border-left: 1px solid var(--border-secondary);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-family: var(--font-mono);
+  outline: none;
+  transition: background var(--transition-fast);
+}
+.keyInput::placeholder,
+.valueInput::placeholder {
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+}
+.keyInput:focus,
+.valueInput:focus {
+  background: var(--bg-secondary);
+  border-left-color: var(--accent-blue);
+}
+
+/* ─── Delete button ──────────────────── */
+.deleteBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-left: 1px solid var(--border-secondary);
+  opacity: 0;
+  transition: all var(--transition-fast);
+}
+.deleteBtn:hover {
+  color: var(--accent-red);
+  background: rgba(248, 81, 73, 0.1);
+}

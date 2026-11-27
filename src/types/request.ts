@@ -1,0 +1,72 @@
+// ============================================================
+// Core domain types for ToolNest API Lab
+// ============================================================
+
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
+
+export interface KeyValuePair {
+  id: string;
+  key: string;
+  value: string;
+  enabled: boolean;
+  description?: string;
+}
+
+export type BodyType = 'none' | 'json' | 'form-data' | 'x-www-form-urlencoded' | 'raw' | 'binary';
+
+export interface RequestBody {
+  type: BodyType;
+  raw: string;
+  formData: KeyValuePair[];
+  urlEncoded: KeyValuePair[];
+}
+
+export interface RequestConfig {
+  id: string;
+  name: string;
+  method: HttpMethod;
+  url: string;
+  params: KeyValuePair[];
+  headers: KeyValuePair[];
+  body: RequestBody;
+  timeout: number; // ms, 0 = no timeout
+  followRedirects: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ResponseTiming {
+  startTime: number;
+  endTime: number;
+  durationMs: number;
+  ttfbMs?: number; // time to first byte
+}
+
+export type ResponseStatus = 'idle' | 'loading' | 'success' | 'error';
+
+export interface HttpResponse {
+  status: number;
+  statusText: string;
+  headers: Record<string, string>;
+  body: string;
+  bodySize: number; // bytes
+  timing: ResponseTiming;
+  redirected: boolean;
+  url: string;
+}
+
+export interface RequestError {
+  type: 'network' | 'timeout' | 'cors' | 'parse' | 'unknown';
+  message: string;
+  details?: string;
+}
+
+export interface RequestState {
+  status: ResponseStatus;
+  response: HttpResponse | null;
+  error: RequestError | null;
+}
+
+export type TabId = 'params' | 'headers' | 'body' | 'auth' | 'settings';
+export type ResponseTabId = 'body' | 'headers' | 'timing' | 'cookies';
+export type BodyViewMode = 'pretty' | 'raw' | 'preview';
