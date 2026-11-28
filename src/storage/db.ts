@@ -1,16 +1,17 @@
-import type { Collection, HistoryEntry, RequestConfig } from '../types/request';
+import type { Collection, Environment, HistoryEntry, RequestConfig } from '../types/request';
 
 // ============================================================
-// IndexedDB local persistence for ToolNest API Lab (Phase 3)
+// IndexedDB local persistence for ToolNest API Lab (Phase 4)
 // Zero external dependencies, SSR-safe.
 // ============================================================
 
 const DB_NAME = 'toolnest-api-lab';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 const STORE_WORKSPACE = 'workspace';
 const STORE_COLLECTIONS = 'collections';
 const STORE_HISTORY = 'history';
+const STORE_ENVIRONMENTS = 'environments';
 const WORKSPACE_KEY = 'default';
 const MAX_HISTORY_ENTRIES = 100;
 
@@ -18,6 +19,7 @@ interface WorkspaceRecord {
   id: string;
   requests: RequestConfig[];
   activeRequestId: string;
+  activeEnvironmentId?: string | null;
   updatedAt: number;
 }
 
@@ -45,6 +47,9 @@ function openDatabase(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(STORE_HISTORY)) {
         const historyStore = db.createObjectStore(STORE_HISTORY, { keyPath: 'id' });
         historyStore.createIndex('timestamp', 'timestamp', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(STORE_ENVIRONMENTS)) {
+        db.createObjectStore(STORE_ENVIRONMENTS, { keyPath: 'id' });
       }
     };
 
@@ -77,6 +82,7 @@ function withStore<T>(
 export async function loadWorkspace(): Promise<{
   requests: RequestConfig[];
   activeRequestId: string;
+  activeEnvironmentId: string | null;
 } | null> {
   if (!isIndexedDBAvailable()) return null;
   try {
@@ -91,6 +97,7 @@ export async function loadWorkspace(): Promise<{
     return {
       requests: record.requests,
       activeRequestId: record.activeRequestId,
+      activeEnvironmentId: record.activeEnvironmentId ?? null,
     };
   } catch {
     return null;
@@ -99,7 +106,8 @@ export async function loadWorkspace(): Promise<{
 
 export async function saveWorkspace(
   requests: RequestConfig[],
-  activeRequestId: string
+  activeRequestId: string,
+  activeEnvironmentId: string | null = null
 ): Promise<void> {
   if (!isIndexedDBAvailable()) return;
   try {
@@ -107,6 +115,7 @@ export async function saveWorkspace(
       id: WORKSPACE_KEY,
       requests,
       activeRequestId,
+      activeEnvironmentId,
       updatedAt: Date.now(),
     };
     await withStore(STORE_WORKSPACE, 'readwrite', (store) => store.put(record));
@@ -194,6 +203,38 @@ export async function clearHistory(): Promise<void> {
   if (!isIndexedDBAvailable()) return;
   try {
     await withStore(STORE_HISTORY, 'readwrite', (store) => store.clear());
+  } catch {
+    // Ignore storage errors gracefully
+  }
+}
+
+// ─── Environments ─────────────────────────────────────────
+
+export async function getEnvironments(): Promise<Environment[]> {
+  if (!isIndexedDBAvailable()) return [];
+  try {
+    const all = await withStore<Environment[]>(STORE_ENVIRONMENTS, 'readonly', (store) =>
+      store.getAll()
+    );
+    return all.sort((a, b) => a.name.localeCompare(b.name));
+  } catch {
+    return [];
+  }
+}
+
+export async function saveEnvironment(env: Environment): Promise<void> {
+  if (!isIndexedDBAvailable()) return;
+  try {
+    await withStore(STORE_ENVIRONMENTS, 'readwrite', (store) => store.put(env));
+  } catch {
+    // Ignore storage errors gracefully
+  }
+}
+
+export async function deleteEnvironment(id: string): Promise<void> {
+  if (!isIndexedDBAvailable()) return;
+  try {
+    await withStore(STORE_ENVIRONMENTS, 'readwrite', (store) => store.delete(id));
   } catch {
     // Ignore storage errors gracefully
   }

@@ -110,3 +110,11 @@ export interface HistoryEntry {
   errorMessage?: string;
   timestamp: number;
 }
+
+export interface Environment {
+  id: string;
+  name: string;
+  variables: KeyValuePair[];
+  createdAt: number;
+  updatedAt: number;
+}

@@ -5,6 +5,7 @@ import type {
   RequestBody,
   RequestAuth,
   BodyType,
+  Environment,
 } from '../types/request';
 
 // ============================================================
@@ -213,4 +214,62 @@ export function detectContentType(headers: Record<string, string>): string {
   if (ct.includes('html')) return 'html';
   if (ct.includes('text')) return 'text';
   return 'text';
+}
+
+/** Build a lookup map of enabled environment variables */
+export function buildVariableMap(env: Environment | null | undefined): Record<string, string> {
+  if (!env) return {};
+  return kvPairsToRecord(env.variables);
+}
+
+/** Interpolate {{variable}} placeholders using the provided variable map */
+export function interpolateString(input: string, vars: Record<string, string>): string {
+  if (!input || Object.keys(vars).length === 0) return input;
+  return input.replace(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g, (match, key: string) => {
+    return Object.prototype.hasOwnProperty.call(vars, key) ? (vars[key] ?? '') : match;
+  });
+}
+
+function interpolatePairs(pairs: KeyValuePair[], vars: Record<string, string>): KeyValuePair[] {
+  return pairs.map((p) => ({
+    ...p,
+    key: interpolateString(p.key, vars),
+    value: interpolateString(p.value, vars),
+  }));
+}
+
+/** Resolve all {{variable}} placeholders in a RequestConfig without mutating the original */
+export function resolveRequestConfig(
+  config: RequestConfig,
+  vars: Record<string, string>
+): RequestConfig {
+  if (Object.keys(vars).length === 0) return config;
+
+  return {
+    ...config,
+    url: interpolateString(config.url, vars),
+    params: interpolatePairs(config.params, vars),
+    headers: interpolatePairs(config.headers, vars),
+    body: {
+      ...config.body,
+      raw: interpolateString(config.body.raw, vars),
+      formData: interpolatePairs(config.body.formData, vars),
+      urlEncoded: interpolatePairs(config.body.urlEncoded, vars),
+    },
+    auth: {
+      ...config.auth,
+      bearer: {
+        token: interpolateString(config.auth.bearer.token, vars),
+      },
+      basic: {
+        username: interpolateString(config.auth.basic.username, vars),
+        password: interpolateString(config.auth.basic.password, vars),
+      },
+      apiKey: {
+        ...config.auth.apiKey,
+        key: interpolateString(config.auth.apiKey.key, vars),
+        value: interpolateString(config.auth.apiKey.value, vars),
+      },
+    },
+  };
 }

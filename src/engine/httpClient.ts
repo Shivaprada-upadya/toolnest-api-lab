@@ -11,6 +11,7 @@ import {
   kvPairsToUrlEncoded,
   encodeBasicAuth,
   createKeyValuePair,
+  resolveRequestConfig,
 } from '../utils/helpers';
 
 // ============================================================
@@ -204,9 +205,11 @@ function classifyError(error: unknown, url: string, wasCancelled: boolean): Requ
  * Main function: send an HTTP request and return the response.
  */
 export async function sendRequest(
-  config: RequestConfig,
-  externalSignal?: AbortSignal
+  rawConfig: RequestConfig,
+  externalSignal?: AbortSignal,
+  envVars: Record<string, string> = {}
 ): Promise<SendRequestResult> {
+  const config = resolveRequestConfig(rawConfig, envVars);
   const startTime = performance.now();
   const abortController = new AbortController();
   let timeoutId: ReturnType<typeof setTimeout> | null = null;

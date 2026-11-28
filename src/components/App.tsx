@@ -1,6 +1,19 @@
-import React, { useState, useCallback, useRef, useEffect } from 'react';
-import type { RequestConfig, RequestState, Collection, HistoryEntry } from '../types/request';
-import { createDefaultRequest, createDefaultAuth, generateId } from '../utils/helpers';
+import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import type {
+  RequestConfig,
+  RequestState,
+  Collection,
+  HistoryEntry,
+  Environment,
+  KeyValuePair,
+} from '../types/request';
+import {
+  createDefaultRequest,
+  createDefaultAuth,
+  createKeyValuePair,
+  buildVariableMap,
+  generateId,
+} from '../utils/helpers';
 import { sendRequest } from '../engine/httpClient';
 import {
   loadWorkspace,
@@ -12,10 +25,14 @@ import {
   addHistoryEntry,
   deleteHistoryEntry,
   clearHistory,
+  getEnvironments,
+  saveEnvironment,
+  deleteEnvironment,
 } from '../storage/db';
 import Sidebar from './Sidebar';
 import RequestBuilder from './RequestBuilder';
 import ResponseViewer from './ResponseViewer';
+import EnvironmentModal from './EnvironmentModal';
 import styles from './App.module.css';
 
 // ============================================================
@@ -30,18 +47,27 @@ export default function App() {
   const [requestStates, setRequestStates] = useState<Record<string, RequestState>>({});
   const [collections, setCollections] = useState<Collection[]>([]);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [environments, setEnvironments] = useState<Environment[]>([]);
+  const [activeEnvironmentId, setActiveEnvironmentId] = useState<string | null>(null);
+  const [envModalOpen, setEnvModalOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const abortControllersRef = useRef<Record<string, AbortController>>({});
   const hydratedRef = useRef(false);
 
-  // Hydrate workspace, collections, and history from IndexedDB on mount
+  const activeEnvironment = useMemo(
+    () => environments.find((e) => e.id === activeEnvironmentId) ?? null,
+    [environments, activeEnvironmentId]
+  );
+
+  // Hydrate workspace, collections, history, and environments from IndexedDB on mount
   useEffect(() => {
     let mounted = true;
     (async () => {
-      const [ws, cols, hist] = await Promise.all([
+      const [ws, cols, hist, envs] = await Promise.all([
         loadWorkspace(),
         getCollections(),
         getHistory(),
+        getEnvironments(),
       ]);
       if (!mounted) return;
       if (ws && ws.requests.length > 0) {
@@ -55,9 +81,13 @@ export default function App() {
           ? ws.activeRequestId
           : normalized[0]!.id;
         setActiveRequestId(validActive);
+        if (ws.activeEnvironmentId && envs.some((e) => e.id === ws.activeEnvironmentId)) {
+          setActiveEnvironmentId(ws.activeEnvironmentId);
+        }
       }
       setCollections(cols);
       setHistory(hist);
+      setEnvironments(envs);
       hydratedRef.current = true;
     })();
     return () => {
@@ -65,14 +95,14 @@ export default function App() {
     };
   }, []);
 
-  // Auto-persist open tabs to IndexedDB (debounced)
+  // Auto-persist open tabs & active environment to IndexedDB (debounced)
   useEffect(() => {
     if (!hydratedRef.current) return;
     const timer = setTimeout(() => {
-      void saveWorkspace(requests, activeRequestId);
+      void saveWorkspace(requests, activeRequestId, activeEnvironmentId);
     }, 300);
     return () => clearTimeout(timer);
-  }, [requests, activeRequestId]);
+  }, [requests, activeRequestId, activeEnvironmentId]);
 
   const activeRequest = requests.find((r) => r.id === activeRequestId) ?? requests[0]!;
   const activeState: RequestState = requestStates[activeRequestId] ?? {
@@ -107,7 +137,8 @@ export default function App() {
       [activeRequestId]: { status: 'loading', response: null, error: null },
     }));
 
-    const result = await sendRequest(activeRequest, controller.signal);
+    const envVars = buildVariableMap(activeEnvironment);
+    const result = await sendRequest(activeRequest, controller.signal, envVars);
 
     // Clean up controller reference if it's still the active one
     if (abortControllersRef.current[activeRequestId] === controller) {
@@ -137,7 +168,7 @@ export default function App() {
       setHistory((prev) => [entry, ...prev].slice(0, 100));
       void addHistoryEntry(entry);
     }
-  }, [activeRequest, activeRequestId]);
+  }, [activeRequest, activeRequestId, activeEnvironment]);
 
   // Cancel the in-flight HTTP request for the active tab
   const handleCancel = useCallback(() => {
@@ -281,6 +312,46 @@ export default function App() {
     void clearHistory();
   }, []);
 
+  // ─── Environment Handlers ───────────────────────────────
+  const handleCreateEnvironment = useCallback((name: string): Environment => {
+    const now = Date.now();
+    const env: Environment = {
+      id: generateId(),
+      name,
+      variables: [createKeyValuePair()],
+      createdAt: now,
+      updatedAt: now,
+    };
+    setEnvironments((prev) => [...prev, env].sort((a, b) => a.name.localeCompare(b.name)));
+    void saveEnvironment(env);
+    return env;
+  }, []);
+
+  const handleUpdateEnvironment = useCallback(
+    (id: string, updates: { name?: string; variables?: KeyValuePair[] }) => {
+      setEnvironments((prev) =>
+        prev.map((e) => {
+          if (e.id !== id) return e;
+          const updated: Environment = { ...e, ...updates, updatedAt: Date.now() };
+          void saveEnvironment(updated);
+          return updated;
+        })
+      );
+    },
+    []
+  );
+
+  const handleDeleteEnvironment = useCallback(
+    (id: string) => {
+      setEnvironments((prev) => prev.filter((e) => e.id !== id));
+      if (activeEnvironmentId === id) {
+        setActiveEnvironmentId(null);
+      }
+      void deleteEnvironment(id);
+    },
+    [activeEnvironmentId]
+  );
+
   return (
     <div className={styles.app}>
       {/* Titlebar */}
@@ -307,7 +378,30 @@ export default function App() {
           </div>
         </div>
         <div className={styles.titlebarRight}>
-          <span className={styles.phase}>Phase 3</span>
+          <div className={styles.envControls}>
+            <select
+              className={styles.envSelect}
+              value={activeEnvironmentId ?? ''}
+              onChange={(e) => setActiveEnvironmentId(e.target.value || null)}
+              aria-label="Active environment"
+            >
+              <option value="">No Environment</option>
+              {environments.map((env) => (
+                <option key={env.id} value={env.id}>
+                  {env.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className={styles.envManageBtn}
+              onClick={() => setEnvModalOpen(true)}
+              title="Manage environments"
+            >
+              Envs
+            </button>
+          </div>
+          <span className={styles.phase}>Phase 4</span>
         </div>
       </header>
 
@@ -372,6 +466,18 @@ export default function App() {
           </div>
         </main>
       </div>
+
+      {envModalOpen && (
+        <EnvironmentModal
+          environments={environments}
+          activeEnvironmentId={activeEnvironmentId}
+          onSelectEnvironment={setActiveEnvironmentId}
+          onCreateEnvironment={handleCreateEnvironment}
+          onUpdateEnvironment={handleUpdateEnvironment}
+          onDeleteEnvironment={handleDeleteEnvironment}
+          onClose={() => setEnvModalOpen(false)}
+        />
+      )}
     </div>
   );
 }

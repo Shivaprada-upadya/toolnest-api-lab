@@ -402,7 +402,7 @@ export default function Sidebar({
             <path d="M6 5.5v3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
             <circle cx="6" cy="4" r="0.6" fill="currentColor" />
           </svg>
-          <span>Phase 3 — IndexedDB Local Storage</span>
+          <span>Phase 4 — Environments &amp; Variables</span>
         </div>
       </div>
 
