@@ -1,8 +1,8 @@
 # Project Status
 
 **Updated:** 2026-12-02
-**Current stage:** Stage 13 — Deployment
-**Overall:** Stages 9–12 are validated. Static GitHub Pages workflow and base-path support are implemented; actual Pages activation/publication has not been verified. Live PostgreSQL validation, UI sync, multi-user authentication, and Stage 14 remain.
+**Current stage:** Stage 14 — Final product audit
+**Overall:** Final local audit passed on Node.js 22.23.4: type-check, all 13 tests, production build, and dependency audit. GitHub Pages deployment remains blocked because Pages is not enabled/configured for Actions. Live PostgreSQL validation, UI sync, and multi-user authentication remain out of scope.
 
 ## Delivered
 
@@ -52,5 +52,20 @@ Automated tests cover assertion evaluation, import/export formats, validation, s
 |---|---|
 | Static build with `/toolnest-api-lab` base path | Passed; asset and favicon paths verified |
 | Astro development browser smoke test | Passed; app rendered and Collections tab responded |
-| GitHub Pages workflow execution | Not run against GitHub; repository Pages source must be set to GitHub Actions |
+| GitHub Pages workflow execution | Failed at `configure-pages`; Pages is not enabled/configured for the repository |
 | Backend included in deployment artifact | No; workflow publishes only `dist/` |
+
+## Stage 14 final product audit
+
+| Check | Result |
+|---|---|
+| TypeScript (`npm run type-check`) | Passed on Node.js 22.23.4 |
+| Automated tests (`npm test`) | Passed (13 tests) |
+| Production build (`npm run build`) | Passed on Node.js 22.23.4 |
+| Dependency audit (`npm audit --audit-level=low`) | Passed; 0 known vulnerabilities |
+| Whitespace check (`git diff --check`) | Passed |
+| GitHub Pages workflow | Failed at `configure-pages`: the repository has no Pages site enabled/configured. No deployment occurred. |
+
+The local Node.js 22.14.0 installation is below the project's declared minimum; the final build and tests were rerun successfully using Node.js 22.23.4. The workflow run on commit `36d90e9` installed dependencies and found zero vulnerabilities but stopped before its CI checks and deployment because Pages is not configured. Enable **Settings → Pages → Build and deployment → Source → GitHub Actions** before expecting publication.
+
+The audit does not claim unverified historical completeness for stages 0–8. Other known limitations remain: PostgreSQL integration was not tested against a live database; the backend is unauthenticated, local-only, and not connected to the UI; browser CORS applies; OpenAPI YAML/external references are unsupported; and browser interaction tests and linting are not configured.

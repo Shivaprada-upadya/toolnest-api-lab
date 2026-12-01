@@ -16,3 +16,8 @@
 - Patched Astro, Vite, esbuild, sharp, and Zod dependency advisories; final `npm audit` and CVE scans are clean. Minimum supported Node.js is now 22.23.4.
 - Added pinned GitHub Pages deployment workflow and Astro project-site base-path support; the static artifact excludes the local backend.
 - Project status, development log, architecture, testing, roadmap, and traceability documentation.
+
+### Validation
+
+- Final local audit passed: type-check, all 13 tests, supported-runtime production build, and npm dependency audit.
+- Remote Pages publication is blocked until Pages is enabled for GitHub Actions in repository settings.

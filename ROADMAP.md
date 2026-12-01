@@ -11,7 +11,7 @@ Stage order follows the product development brief.
 | 11 | Backend and PostgreSQL | Local-only API and schema implemented; UI sync and authenticated multi-user access deferred |
 | 12 | Quality and security audit | Dependency CVEs remediated; focused CWE source review completed |
 | 13 | Deployment | Static GitHub Pages workflow and base-path support implemented; publication requires repository Pages configuration |
-| 14 | Final product audit | NOT STARTED |
+| 14 | Final product audit | Local checks passed; GitHub Pages publication is blocked on repository Pages configuration |
 
 ## Stage 10 scope and limitations
 
@@ -40,4 +40,11 @@ The existing UI still uses IndexedDB and does not sync to this API. Do not expos
 
 - GitHub Actions builds and publishes the static frontend on `main` pushes or manual dispatch; action versions are pinned to immutable commit SHAs.
 - Astro base-path support is configured from the GitHub Pages output and verified with a project-site build.
-- The workflow publishes only `dist/`. The loopback-only PostgreSQL API is excluded; actual GitHub Pages activation and publication require repository settings and were not verified here.
+- The workflow publishes only `dist/`. The loopback-only PostgreSQL API is excluded. The initial workflow run did not complete because GitHub Pages is not enabled/configured for the repository.
+
+## Stage 14 audit results
+
+- Type-check, all 13 automated tests, production build, and `npm audit --audit-level=low` passed using Node.js 22.23.4.
+- The build on the default Node.js 22.14.0 failed because it is below the declared `>=22.23.4` engine requirement; rerunning with the supported runtime passed.
+- The GitHub Actions run for commit `36d90e9` failed at `actions/configure-pages` because Pages is not enabled/configured. No deployment occurred; enable the Pages source as GitHub Actions to unblock publication.
+- Stages 0–8 historical completeness was not re-audited. Live PostgreSQL integration, backend/UI sync, multi-user authentication, linting, and automated browser testing remain unverified or out of scope.
