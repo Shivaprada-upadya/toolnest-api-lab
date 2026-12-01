@@ -2,7 +2,7 @@
 
 ## Automated checks
 
-Run:
+Requires Node.js 22.23.4 or newer and npm. Run:
 
 ```sh
 npm run type-check
@@ -20,6 +20,7 @@ Backend tests start the API on an ephemeral loopback port and use a fake Postgre
 - Unit tests: Node's built-in test runner with TypeScript transpilation through the project's TypeScript dependency.
 - Production build: Astro static build.
 - Optional backend API: tested with a fake PostgreSQL pool; live database integration requires a configured `DATABASE_URL`.
+- Dependency audit: `npm audit` should report zero known vulnerabilities for the lockfile.
 - Browser verification: transfer UI and testing workflow exercised with the integrated browser and mocked HTTP responses.
 - Linting and automated browser tests: not configured yet.
 

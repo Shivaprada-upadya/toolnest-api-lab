@@ -1,8 +1,8 @@
 # Project Status
 
 **Updated:** 2026-12-02
-**Current stage:** Stage 11 — Backend and PostgreSQL (local-only foundation)
-**Overall:** Stages 9–10 validated. Stage 11's local API and schema are implemented and API-tested; live PostgreSQL validation, UI sync, multi-user authentication, and Stages 12–14 remain.
+**Current stage:** Stage 12 — Quality and Security Audit
+**Overall:** Stages 9–12 are implemented within documented scope. Live PostgreSQL validation, UI sync, multi-user authentication, and Stages 13–14 remain.
 
 ## Delivered
 
@@ -35,3 +35,12 @@ Automated tests cover assertion evaluation, import/export formats, validation, s
 - OpenAPI import accepts JSON 3.0/3.1 only; YAML and external `$ref` resolution are unsupported.
 - The optional backend has no authentication, is restricted to loopback, and is not connected to the browser UI; it must not be exposed publicly.
 - PostgreSQL stores collection/environment JSON as-is, including credentials and environment values. Protect the local database and backups.
+
+## Stage 12 security verification
+
+| Check | Result |
+|---|---|
+| Dependency advisory scan (`npm audit`) | Passed; 0 known vulnerabilities |
+| Appmod CVE assessment | Initial scan found 33 advisories across 5 dependencies; final scan clean |
+| CWE source review | No confirmed path traversal, command injection, XSS, or SQL injection in reviewed paths |
+| Framework build and tests on supported Node.js | Passed on Node.js 22.23.4 |

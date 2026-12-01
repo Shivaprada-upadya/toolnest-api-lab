@@ -13,4 +13,5 @@
 - Secure-by-default exports that mask credentials and omit request bodies unless explicitly included.
 - Optional loopback-only PostgreSQL API and initial schema migration for collections and environments.
 - Backend API tests for health checks, input validation, parameterized writes, CORS, and local Host restrictions.
+- Patched Astro, Vite, esbuild, sharp, and Zod dependency advisories; final `npm audit` and CVE scans are clean. Minimum supported Node.js is now 22.23.4.
 - Project status, development log, architecture, testing, roadmap, and traceability documentation.

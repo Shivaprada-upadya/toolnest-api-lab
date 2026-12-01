@@ -9,7 +9,7 @@ Stage order follows the product development brief.
 | 9 | Testing engine | Implemented; automated checks and core browser flows pass |
 | 10 | Import and export | Implemented; supported formats tested |
 | 11 | Backend and PostgreSQL | Local-only API and schema implemented; UI sync and authenticated multi-user access deferred |
-| 12 | Quality and security audit | NOT STARTED |
+| 12 | Quality and security audit | Dependency CVEs remediated; focused CWE source review completed |
 | 13 | Deployment | NOT STARTED |
 | 14 | Final product audit | NOT STARTED |
 
@@ -29,3 +29,9 @@ OpenAPI YAML and external `$ref` resolution remain unsupported.
 - Service binds to loopback and restricts browser origins; it has no authentication.
 
 The existing UI still uses IndexedDB and does not sync to this API. Do not expose the service outside the local machine. Multi-user access, identity integration, and cloud synchronization require a separate authenticated design.
+
+## Stage 12 scope and results
+
+- Dependency CVEs were scanned with the GitHub Security Advisories assessment and `npm audit`; both final scans report zero known findings.
+- The vulnerable Astro/Vite build chain was upgraded to patched releases, including required major versions. Node.js `>=22.23.4` is now required.
+- Manual CWE review covered path traversal, command injection, cross-site scripting, and SQL injection. No confirmed instances were found in the reviewed paths.

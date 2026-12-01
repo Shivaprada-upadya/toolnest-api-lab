@@ -35,7 +35,7 @@ Exports are available as Postman JSON, ToolNest JSON, or cURL for the active req
 
 ## Development
 
-Requirements: Node.js and npm.
+Requirements: Node.js 22.23.4 or newer and npm.
 
 ```sh
 npm install

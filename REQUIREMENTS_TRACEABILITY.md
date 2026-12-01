@@ -17,3 +17,5 @@
 | ST11-02 | Expose local backend health and CRUD API | `server/server.mjs` | `tests/backend.test.mjs`: health, list/write, validation, CORS, Host, and method checks | VERIFIED |
 | ST11-03 | Restrict unauthenticated backend to local use | `server/server.mjs` | Loopback binding, Host and origin rejection tests; deployment remains prohibited | IMPLEMENTED |
 | ST11-04 | Synchronize browser workspace with backend | Not implemented | UI remains backed by IndexedDB | NOT IMPLEMENTED |
+| ST12-01 | Remediate known npm dependency CVEs | `package.json`, `package-lock.json` | Appmod final scan and `npm audit` report zero findings | VERIFIED |
+| ST12-02 | Review SQL injection, command injection, path traversal, and XSS boundaries | Backend API and browser response rendering | Manual review of SQL parameterization, fixed route/file paths, non-shell cURL parsing, React escaping, and sandboxed HTML preview; no confirmed findings | VERIFIED |

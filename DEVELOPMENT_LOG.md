@@ -44,3 +44,17 @@
 - **Remaining issues:** The browser app does not sync to this API; authentication and multi-user/cloud access are not implemented. Do not expose the API publicly.
 - **Requirement verification:** Health, CRUD route behavior, validation, parameterized writes, CORS/Host protections, and method restrictions are tested. Live PostgreSQL schema application is unverified.
 - **Git commit:** `48f3ef8ba8510f14b578a7785f2a34bad66af295`
+
+## Stage 12 — Quality and Security Audit
+
+- **Date:** 2026-12-02
+- **Files modified:** `package.json`, `package-lock.json`, `README.md`, `PROJECT_STATUS.md`, `REQUIREMENTS_TRACEABILITY.md`, `ROADMAP.md`, `TESTING.md`, `CHANGELOG.md`, `DEVELOPMENT_LOG.md`
+- **Dependency findings:** Initial appmod assessment found 33 advisories across Astro, Vite, esbuild, sharp, and Zod; the initial `npm audit` reported 7 vulnerable package groups, including one critical.
+- **Remediation:** Upgraded Astro `4.16.19` to `7.4.14`, `@astrojs/react` `3.6.3` to `7.1.9`, and Vite `5.4.21` to `8.4.0`; patched transitive esbuild, sharp, and Zod dependencies. These major upgrades are deliberate to clear the critical and high findings.
+- **Runtime requirement:** Node.js `>=22.23.4` is required by the patched Astro release and declared in `package.json`.
+- **Security verification:** Final appmod CVE assessment and `npm audit` returned zero known vulnerabilities. Manual review found no confirmed CWE-22 path traversal, CWE-78 command injection, CWE-79 XSS, or CWE-89 SQL injection in reviewed paths. The local backend remains unauthenticated and must not be exposed publicly.
+- **Tests executed:** `npm test` (13 passed); `npm run type-check`; `npm run build`; `npm audit`, all using Node.js 22.23.4 for project verification.
+- **Build results:** Tests, type-check, static production build, and dependency scan passed.
+- **Remaining issues:** Live PostgreSQL migration/integration was not tested because no database URL was provided. Multi-user authentication and UI synchronization remain out of scope.
+- **Reports:** Session artifacts include the initial CVE scan, clean rescan, final clean report, and fix summary.
+- **Git commit:** Pending Stage 12 commit.
