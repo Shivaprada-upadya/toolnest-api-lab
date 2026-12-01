@@ -68,6 +68,28 @@
   color: var(--text-secondary);
 }
 
+.collectionActions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.transferBtn {
+  height: 25px;
+  padding: 0 7px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 10px;
+}
+
+.transferBtn:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
 .newBtn,
 .clearBtn {
   display: flex;

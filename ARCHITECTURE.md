@@ -13,6 +13,14 @@ Request configurations store the assertion source as plain text in `RequestConfi
 
 The assertion grammar accepts only the documented scalar targets and operators in [README.md](./README.md). JSON path traversal uses own-property checks and rejects prototype-related path segments.
 
+## Import and export
+
+- `src/engine/importExport.ts` maps supported Postman, native ToolNest, OpenAPI 3 JSON, and cURL formats to request/collection domain types.
+- `src/components/DataTransferModal.tsx` provides validated text/file import and browser downloads.
+- cURL text is tokenized as data and never passed to a shell. Unsupported operators and options are rejected.
+- Exports omit request bodies and substitute authentication/sensitive values by default. Including bodies and credentials requires an explicit UI opt-in.
+- OpenAPI YAML, external references, and folder preservation are not supported; Postman folders are flattened.
+
 ## Boundaries
 
 - All request execution and data storage remain client-side.

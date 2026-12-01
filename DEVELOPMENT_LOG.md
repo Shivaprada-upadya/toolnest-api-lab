@@ -14,3 +14,18 @@
 - **Remaining issues:** Browser interaction verification; Stage 10 import/export and later roadmap stages.
 - **Requirement verification:** Assertion semantics are verified by automated tests; the editor, response result panel, and one-request collection run passed browser verification. Multi-request ordering was not directly exercised in the browser.
 - **Git commit:** `da46af6fbf92e45d83a3782f0e3150c83cbc5677`
+
+## Stage 10 — Import and Export
+
+- **Date:** 2026-12-02
+- **Files created:** `src/engine/importExport.ts`, `src/components/DataTransferModal.tsx`, `src/components/DataTransferModal.module.css`, `tests/importExport.test.mjs`
+- **Files modified:** `README.md`, `PROJECT_STATUS.md`, `DEVELOPMENT_LOG.md`, `REQUIREMENTS_TRACEABILITY.md`, `ARCHITECTURE.md`, `TESTING.md`, `ROADMAP.md`, `CHANGELOG.md`, `src/components/App.tsx`, `src/components/Sidebar.tsx`, `src/components/Sidebar.module.css`
+- **Features implemented:** Postman collection import/export; native ToolNest collection import/export; OpenAPI 3.0/3.1 JSON import; cURL import/export; validation; default credential/body redaction on export.
+- **Tests executed:** `npm run type-check`; `npm test` (8 tests); browser transfer flows; `npm run build`; `git diff --check`.
+- **Build results:** TypeScript validation, automated tests, browser transfer flows, and production build passed.
+- **Lint results:** No lint script or ESLint configuration is present.
+- **Issues discovered:** OpenAPI YAML and external `$ref` resolution are not supported; cURL shell syntax is parsed, never executed.
+- **Issues fixed:** Unsupported import shapes, methods, options, and shell operators produce explicit errors; export credentials/body content require explicit opt-in.
+- **Remaining issues:** Stage 11 backend and later roadmap stages.
+- **Requirement verification:** Engine tests cover all supported formats and redaction; browser verified Postman import/download and cURL import.
+- **Git commit:** Pending Stage 10 commit.

@@ -8,3 +8,8 @@
 | ST9-04 | Edit per-request assertions and display pass/fail results | `src/components/RequestBuilder.tsx`, `src/components/ResponseViewer.tsx` | Type-check, production build, and browser request flow with mocked response | VERIFIED |
 | ST9-05 | Run a saved collection and display each request's assertion results | `src/components/App.tsx`, `src/components/Sidebar.tsx`, `src/components/CollectionRunnerModal.tsx` | Type-check, production build, and browser collection run with one saved request and mocked response | VERIFIED |
 | ST9-06 | Execute each collection request sequentially | `src/components/App.tsx` | Sequential `await` loop; multi-request ordering not independently exercised | IMPLEMENTED |
+| ST10-01 | Import/export Postman collections | `src/engine/importExport.ts`, `src/components/DataTransferModal.tsx` | Automated Postman parse/export checks and browser import/download flow | VERIFIED |
+| ST10-02 | Import/export native ToolNest collections | `src/engine/importExport.ts` | Native round-trip and default redaction tests in `tests/importExport.test.mjs` | VERIFIED |
+| ST10-03 | Import OpenAPI specifications where practical | `src/engine/importExport.ts` | OpenAPI 3.1 JSON paths, parameters, examples, and auth test | VERIFIED |
+| ST10-04 | Import/export cURL requests | `src/engine/importExport.ts`, `src/components/DataTransferModal.tsx` | cURL round-trip/shell rejection tests and browser import flow | VERIFIED |
+| ST10-05 | Validate imports and protect secrets in exports | `src/engine/importExport.ts`, `src/components/DataTransferModal.tsx` | Invalid-document and redaction tests; explicit include-secrets UI opt-in | VERIFIED |

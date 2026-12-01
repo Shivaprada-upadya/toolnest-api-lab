@@ -31,6 +31,7 @@ interface SidebarProps {
   onCreateCollection: (name: string) => void;
   onDeleteCollection: (id: string) => void;
   onRunCollection: (collection: Collection) => void;
+  onOpenDataTransfer: () => void;
   onOpenSavedRequest: (req: RequestConfig) => void;
   onDeleteSavedRequest: (collectionId: string, requestId: string) => void;
   onDeleteHistoryEntry: (id: string) => void;
@@ -50,6 +51,7 @@ export default function Sidebar({
   onCreateCollection,
   onDeleteCollection,
   onRunCollection,
+  onOpenDataTransfer,
   onOpenSavedRequest,
   onDeleteSavedRequest,
   onDeleteHistoryEntry,
@@ -189,16 +191,26 @@ export default function Sidebar({
         <>
           <div className={styles.sidebarHeader}>
             <span className={styles.sidebarTitle}>Collections</span>
-            <button
-              className={styles.newBtn}
-              onClick={() => setCreatingCol((v) => !v)}
-              title="New collection"
-            >
-              <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
-                <path d="M7 1v12M1 7h12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
-              New
-            </button>
+            <div className={styles.collectionActions}>
+              <button
+                type="button"
+                className={styles.transferBtn}
+                onClick={onOpenDataTransfer}
+                title="Import or export collections and requests"
+              >
+                Transfer
+              </button>
+              <button
+                className={styles.newBtn}
+                onClick={() => setCreatingCol((v) => !v)}
+                title="New collection"
+              >
+                <svg width="12" height="12" viewBox="0 0 14 14" fill="none">
+                  <path d="M7 1v12M1 7h12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+                New
+              </button>
+            </div>
           </div>
 
           {creatingCol && (

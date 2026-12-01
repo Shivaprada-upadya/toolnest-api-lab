@@ -38,6 +38,7 @@ import RequestBuilder from './RequestBuilder';
 import ResponseViewer from './ResponseViewer';
 import EnvironmentModal from './EnvironmentModal';
 import CollectionRunnerModal from './CollectionRunnerModal';
+import DataTransferModal from './DataTransferModal';
 import styles from './App.module.css';
 
 // ============================================================
@@ -57,6 +58,7 @@ export default function App() {
   const [envModalOpen, setEnvModalOpen] = useState(false);
   const [testResults, setTestResults] = useState<Record<string, AssertionResult[]>>({});
   const [collectionRun, setCollectionRun] = useState<CollectionRunState | null>(null);
+  const [dataTransferOpen, setDataTransferOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const abortControllersRef = useRef<Record<string, AbortController>>({});
   const hydratedRef = useRef(false);
@@ -237,6 +239,16 @@ export default function App() {
 
     setCollectionRun({ ...run, status: 'completed', results });
   }, [activeEnvironment]);
+
+  const handleImportCollection = useCallback((collection: Collection) => {
+    setCollections((prev) => [collection, ...prev]);
+    void saveCollection(collection);
+  }, []);
+
+  const handleImportRequest = useCallback((request: RequestConfig) => {
+    setRequests((prev) => [...prev, request]);
+    setActiveRequestId(request.id);
+  }, []);
 
   // Cancel the in-flight HTTP request for the active tab
   const handleCancel = useCallback(() => {
@@ -489,6 +501,7 @@ export default function App() {
             onCreateCollection={handleCreateCollection}
             onDeleteCollection={handleDeleteCollection}
             onRunCollection={handleRunCollection}
+            onOpenDataTransfer={() => setDataTransferOpen(true)}
             onOpenSavedRequest={handleOpenSavedRequest}
             onDeleteSavedRequest={handleDeleteSavedRequest}
             onDeleteHistoryEntry={handleDeleteHistoryEntry}
@@ -555,6 +568,15 @@ export default function App() {
         <CollectionRunnerModal
           run={collectionRun}
           onClose={() => setCollectionRun(null)}
+        />
+      )}
+      {dataTransferOpen && (
+        <DataTransferModal
+          collections={collections}
+          activeRequest={activeRequest}
+          onImportCollection={handleImportCollection}
+          onImportRequest={handleImportRequest}
+          onClose={() => setDataTransferOpen(false)}
         />
       )}
     </div>

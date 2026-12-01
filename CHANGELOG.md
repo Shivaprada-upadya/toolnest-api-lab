@@ -8,4 +8,7 @@
 - Per-request assertion editor and response test results.
 - Sequential collection runner with per-request outcomes.
 - Automated tests for supported assertions and rejected input.
+- Postman and native collection import/export.
+- OpenAPI 3.0/3.1 JSON import and cURL request import/export.
+- Secure-by-default exports that mask credentials and omit request bodies unless explicitly included.
 - Project status, development log, architecture, testing, roadmap, and traceability documentation.
