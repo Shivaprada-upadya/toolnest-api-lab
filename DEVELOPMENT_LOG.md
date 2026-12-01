@@ -80,3 +80,4 @@
 - **Deployment finding:** GitHub Actions run for commit `36d90e9` failed at `actions/configure-pages` because the repository Pages site is not enabled/configured. No site was deployed; repository Pages configuration is a required follow-up.
 - **Scope and limitations:** Stages 0–8 historical completeness was not re-audited. Live PostgreSQL integration, backend/UI sync, multi-user authentication, linting, and automated browser testing remain unverified or out of scope. See `PROJECT_STATUS.md`.
 - **Result:** Local product checks pass; remote publication remains blocked on repository configuration.
+- **Git commit:** `da0636d17f6100b65e9cc106ca3250112e197bd7`
