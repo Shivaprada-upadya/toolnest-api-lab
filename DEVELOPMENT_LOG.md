@@ -29,3 +29,18 @@
 - **Remaining issues:** Stage 11 backend and later roadmap stages.
 - **Requirement verification:** Engine tests cover all supported formats and redaction; browser verified Postman import/download and cURL import.
 - **Git commit:** `409e8adfd1bf11b86c04de6ecb869cd5f36db5b3`
+
+## Stage 11 — Backend and PostgreSQL (local-only foundation)
+
+- **Date:** 2026-12-02
+- **Files created:** `server/server.mjs`, `server/migrate.mjs`, `server/migrations/001_initial_schema.sql`, `tests/backend.test.mjs`
+- **Files modified:** `package.json`, `package-lock.json`, `README.md`, `PROJECT_STATUS.md`, `REQUIREMENTS_TRACEABILITY.md`, `ARCHITECTURE.md`, `TESTING.md`, `ROADMAP.md`, `CHANGELOG.md`
+- **Features implemented:** Loopback-only PostgreSQL API for collections and environments; health check; parameterized CRUD; idempotent initial schema migration; exact browser-origin allowlist and request validation.
+- **Tests executed:** `npm test` (13 tests); `npm run type-check`; `npm run build`; `git diff --check`.
+- **Build results:** API tests, TypeScript validation, and production build passed. API tests use a fake PostgreSQL pool.
+- **Lint results:** No lint script or ESLint configuration is present.
+- **Issues discovered:** No PostgreSQL URL or credentials are available, so no live database connection/migration was attempted. Dependency installation reported 7 npm audit findings (2 moderate, 4 high, 1 critical); review is deferred to Stage 12.
+- **Issues fixed:** The unauthenticated API binds only to loopback, rejects non-local Host headers and unapproved browser origins, caps JSON input, and uses parameterized SQL.
+- **Remaining issues:** The browser app does not sync to this API; authentication and multi-user/cloud access are not implemented. Do not expose the API publicly.
+- **Requirement verification:** Health, CRUD route behavior, validation, parameterized writes, CORS/Host protections, and method restrictions are tested. Live PostgreSQL schema application is unverified.
+- **Git commit:** Pending Stage 11 commit.

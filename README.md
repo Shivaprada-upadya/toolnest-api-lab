@@ -10,6 +10,7 @@ ToolNest API Lab is a browser-based workspace for creating HTTP requests, inspec
 - Response assertions with per-request results and a sequential collection runner.
 - Assertion rules use a restricted syntax; user-entered JavaScript is never evaluated.
 - Import/export for Postman collections, ToolNest collections, cURL, and OpenAPI 3 JSON.
+- Optional loopback-only PostgreSQL API for collections and environments; the browser app remains local-first.
 
 ### Response assertion examples
 
@@ -46,6 +47,26 @@ npm run build
 
 `npm run dev` starts the local development server. `npm run build` creates the static production build in `dist/`.
 
+## Optional local PostgreSQL backend
+
+The backend is a single-user local API for collections and environments. It binds only to `127.0.0.1`; it has no user authentication and must not be exposed publicly. The browser workspace still reads and writes IndexedDB—API sync is not wired into the UI.
+
+Set `DATABASE_URL` to a PostgreSQL database you control, then run:
+
+```powershell
+$env:DATABASE_URL = "postgresql://toolnest:your-local-password@127.0.0.1:5432/toolnest"
+npm run db:migrate
+npm run backend
+```
+
+The API listens on port `3001` by default. `PORT` changes the port; `ALLOWED_ORIGINS` can override the exact comma-separated browser origins allowed by CORS. Default origins are localhost ports `4321` and `4322`.
+
+- `GET /health` checks the database connection.
+- `GET /api/collections` and `GET /api/environments` list saved records.
+- `GET`, `PUT`, and `DELETE /api/collections/:id` and `/api/environments/:id` access individual records.
+
+PostgreSQL stores the complete collection/environment JSON, including any credentials or environment values present in those records. Protect the local database and its backups. Never use this unauthenticated service on a network or public deployment; multi-user access requires an authenticated identity layer.
+
 ## Current scope
 
-The app runs fully in the browser. Browser CORS restrictions still apply to requests; no server-side proxy is included. Import/export, cloud synchronization, and a backend are future roadmap items. See [ROADMAP.md](./ROADMAP.md) and [PROJECT_STATUS.md](./PROJECT_STATUS.md).
+The default app runs fully in the browser. Browser CORS restrictions still apply to outbound requests; no server-side request proxy or cloud synchronization is included. The optional local API is independent of the UI. See [ROADMAP.md](./ROADMAP.md) and [PROJECT_STATUS.md](./PROJECT_STATUS.md).

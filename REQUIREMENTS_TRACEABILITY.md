@@ -13,3 +13,7 @@
 | ST10-03 | Import OpenAPI specifications where practical | `src/engine/importExport.ts` | OpenAPI 3.1 JSON paths, parameters, examples, and auth test | VERIFIED |
 | ST10-04 | Import/export cURL requests | `src/engine/importExport.ts`, `src/components/DataTransferModal.tsx` | cURL round-trip/shell rejection tests and browser import flow | VERIFIED |
 | ST10-05 | Validate imports and protect secrets in exports | `src/engine/importExport.ts`, `src/components/DataTransferModal.tsx` | Invalid-document and redaction tests; explicit include-secrets UI opt-in | VERIFIED |
+| ST11-01 | Persist collections and environments in PostgreSQL | `server/server.mjs`, `server/migrations/001_initial_schema.sql` | API tests with a fake pool; live PostgreSQL migration not run | IMPLEMENTED |
+| ST11-02 | Expose local backend health and CRUD API | `server/server.mjs` | `tests/backend.test.mjs`: health, list/write, validation, CORS, Host, and method checks | VERIFIED |
+| ST11-03 | Restrict unauthenticated backend to local use | `server/server.mjs` | Loopback binding, Host and origin rejection tests; deployment remains prohibited | IMPLEMENTED |
+| ST11-04 | Synchronize browser workspace with backend | Not implemented | UI remains backed by IndexedDB | NOT IMPLEMENTED |

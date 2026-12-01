@@ -21,9 +21,17 @@ The assertion grammar accepts only the documented scalar targets and operators i
 - Exports omit request bodies and substitute authentication/sensitive values by default. Including bodies and credentials requires an explicit UI opt-in.
 - OpenAPI YAML, external references, and folder preservation are not supported; Postman folders are flattened.
 
+## Optional local backend
+
+- `server/server.mjs` exposes collection and environment JSON CRUD routes backed by PostgreSQL `jsonb`; `server/migrate.mjs` applies the idempotent initial schema.
+- The service binds to `127.0.0.1`, validates the local `Host`, applies an exact CORS origin allowlist, limits JSON bodies, and uses parameterized SQL for values.
+- This is a local single-user backend, not an authenticated or multi-tenant service. The browser UI remains on IndexedDB and does not synchronize with it.
+- Stored JSON may contain request credentials and environment values. Database access and backups must remain local and protected.
+
 ## Boundaries
 
-- All request execution and data storage remain client-side.
+- Outbound request execution and default workspace persistence remain client-side.
+- The optional API is standalone and does not change the default browser persistence flow.
 - CORS and browser network restrictions apply.
 - Tests run only after an HTTP response is received; transport failures are reported as request errors.
 - Collection run reports exist in memory only.
