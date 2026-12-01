@@ -28,4 +28,4 @@
 - **Issues fixed:** Unsupported import shapes, methods, options, and shell operators produce explicit errors; export credentials/body content require explicit opt-in.
 - **Remaining issues:** Stage 11 backend and later roadmap stages.
 - **Requirement verification:** Engine tests cover all supported formats and redaction; browser verified Postman import/download and cURL import.
-- **Git commit:** Pending Stage 10 commit.
+- **Git commit:** `409e8adfd1bf11b86c04de6ecb869cd5f36db5b3`
