@@ -43,4 +43,4 @@
 - **Issues fixed:** The unauthenticated API binds only to loopback, rejects non-local Host headers and unapproved browser origins, caps JSON input, and uses parameterized SQL.
 - **Remaining issues:** The browser app does not sync to this API; authentication and multi-user/cloud access are not implemented. Do not expose the API publicly.
 - **Requirement verification:** Health, CRUD route behavior, validation, parameterized writes, CORS/Host protections, and method restrictions are tested. Live PostgreSQL schema application is unverified.
-- **Git commit:** Pending Stage 11 commit.
+- **Git commit:** `48f3ef8ba8510f14b578a7785f2a34bad66af295`
