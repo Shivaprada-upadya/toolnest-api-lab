@@ -13,4 +13,4 @@
 - **Issues fixed:** Invalid or unsupported assertion lines now produce explicit failures instead of executing code; unsafe prototype path traversal is rejected.
 - **Remaining issues:** Browser interaction verification; Stage 10 import/export and later roadmap stages.
 - **Requirement verification:** Assertion semantics are verified by automated tests; the editor, response result panel, and one-request collection run passed browser verification. Multi-request ordering was not directly exercised in the browser.
-- **Git commit:** Stage implementation hash will be recorded in the follow-up documentation update.
+- **Git commit:** `da46af6fbf92e45d83a3782f0e3150c83cbc5677`
