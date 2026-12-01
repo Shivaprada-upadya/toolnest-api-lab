@@ -329,6 +329,74 @@
   flex-shrink: 0;
 }
 
+.testsPanel {
+  flex: 1;
+  overflow: auto;
+  padding: 14px;
+}
+
+.testsSummary {
+  padding: 0 0 10px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.testResult {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-sm);
+  margin-bottom: 6px;
+  background: var(--bg-secondary);
+}
+
+.testPassed .testIcon { color: var(--accent-green); }
+.testFailed .testIcon { color: var(--accent-red); }
+
+.testIcon {
+  width: 16px;
+  flex-shrink: 0;
+  font-weight: 700;
+  text-align: center;
+}
+
+.testText {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.testText code {
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.testText span,
+.testLine {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.testLine {
+  flex-shrink: 0;
+}
+
+.testsEmpty {
+  margin: auto;
+  padding: 24px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+}
+
 /* ─── Empty State ────────────────────── */
 .emptyState {
   display: flex;

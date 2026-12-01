@@ -418,3 +418,56 @@
   background: var(--bg-hover);
   color: var(--text-primary);
 }
+
+.testsEditor {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  background: var(--bg-secondary);
+}
+
+.testsHelp,
+.testsExamples {
+  padding: 9px 12px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.testsHelp {
+  border-bottom: 1px solid var(--border-secondary);
+}
+
+.testsHelp code,
+.testsExamples code {
+  color: var(--accent-blue);
+  font-family: var(--font-mono);
+}
+
+.testsInput {
+  flex: 1;
+  min-height: 100px;
+  resize: none;
+  padding: 12px;
+  border: 0;
+  outline: 0;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.7;
+  tab-size: 2;
+}
+
+.testsInput:focus {
+  box-shadow: inset 0 0 0 1px var(--accent-blue);
+}
+
+.testsInput::placeholder {
+  color: var(--text-muted);
+}
+
+.testsExamples {
+  border-top: 1px solid var(--border-secondary);
+}

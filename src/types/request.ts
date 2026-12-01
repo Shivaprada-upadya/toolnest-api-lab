@@ -49,6 +49,7 @@ export interface RequestConfig {
   headers: KeyValuePair[];
   body: RequestBody;
   auth: RequestAuth;
+  tests: string;
   timeout: number; // ms, 0 = no timeout
   followRedirects: boolean;
   createdAt: number;
@@ -87,8 +88,8 @@ export interface RequestState {
   error: RequestError | null;
 }
 
-export type TabId = 'params' | 'headers' | 'body' | 'auth' | 'settings';
-export type ResponseTabId = 'body' | 'headers' | 'timing' | 'cookies';
+export type TabId = 'params' | 'headers' | 'body' | 'auth' | 'tests' | 'settings';
+export type ResponseTabId = 'body' | 'headers' | 'timing' | 'cookies' | 'tests';
 export type BodyViewMode = 'pretty' | 'raw' | 'preview';
 
 export type SidebarSection = 'tabs' | 'collections' | 'history';
@@ -117,4 +118,25 @@ export interface Environment {
   variables: KeyValuePair[];
   createdAt: number;
   updatedAt: number;
+}
+
+export interface AssertionResult {
+  line: number;
+  assertion: string;
+  passed: boolean;
+  message: string;
+}
+
+export interface CollectionRunRequestResult {
+  requestId: string;
+  requestName: string;
+  status: 'passed' | 'failed' | 'skipped';
+  assertions: AssertionResult[];
+  error?: string;
+}
+
+export interface CollectionRunState {
+  collectionName: string;
+  status: 'running' | 'completed';
+  results: CollectionRunRequestResult[];
 }

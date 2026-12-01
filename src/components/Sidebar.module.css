@@ -288,6 +288,21 @@
   font-weight: 500;
 }
 
+.runCollectionBtn {
+  padding: 3px 7px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 10px;
+}
+
+.runCollectionBtn:hover {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+}
+
 .collectionItems {
   padding-bottom: 4px;
 }

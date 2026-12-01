@@ -17,6 +17,7 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'auth', label: 'Auth' },
   { id: 'headers', label: 'Headers' },
   { id: 'body', label: 'Body' },
+  { id: 'tests', label: 'Tests' },
   { id: 'settings', label: 'Settings' },
 ];
 
@@ -276,12 +277,42 @@ export default function RequestBuilder({
             method={request.method}
           />
         )}
+        {activeTab === 'tests' && (
+          <TestsEditor
+            source={request.tests ?? ''}
+            onChange={(tests) => onChange({ tests })}
+          />
+        )}
         {activeTab === 'settings' && (
           <SettingsEditor
             request={request}
             onChange={onChange}
           />
         )}
+      </div>
+    </div>
+  );
+}
+
+function TestsEditor({ source, onChange }: { source: string; onChange: (value: string) => void }) {
+  return (
+    <div className={styles.testsEditor}>
+      <div className={styles.testsHelp}>
+        One assertion per line. Supported targets: <code>status</code>, <code>responseTime</code>,
+        {' '}<code>contentType</code>, <code>header.name</code>, and <code>body.path</code>.
+        Values use JSON syntax. No JavaScript is executed.
+      </div>
+      <textarea
+        className={styles.testsInput}
+        aria-label="Response assertions"
+        value={source}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={'# Example assertions\nstatus == 200\nresponseTime < 1000\nbody.user.id exists\nheader.content-type contains "application/json"'}
+        spellCheck={false}
+      />
+      <div className={styles.testsExamples}>
+        Operators: <code>==</code> <code>!=</code> <code>&gt;</code> <code>&gt;=</code>{' '}
+        <code>&lt;</code> <code>&lt;=</code> <code>contains</code> <code>exists</code>
       </div>
     </div>
   );

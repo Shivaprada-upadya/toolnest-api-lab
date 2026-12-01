@@ -30,6 +30,7 @@ interface SidebarProps {
   onCloseRequest: (id: string) => void;
   onCreateCollection: (name: string) => void;
   onDeleteCollection: (id: string) => void;
+  onRunCollection: (collection: Collection) => void;
   onOpenSavedRequest: (req: RequestConfig) => void;
   onDeleteSavedRequest: (collectionId: string, requestId: string) => void;
   onDeleteHistoryEntry: (id: string) => void;
@@ -48,6 +49,7 @@ export default function Sidebar({
   onCloseRequest,
   onCreateCollection,
   onDeleteCollection,
+  onRunCollection,
   onOpenSavedRequest,
   onDeleteSavedRequest,
   onDeleteHistoryEntry,
@@ -251,6 +253,15 @@ export default function Sidebar({
                       </button>
                       <button
                         type="button"
+                        className={styles.runCollectionBtn}
+                        onClick={() => onRunCollection(col)}
+                        title={`Run ${col.name}`}
+                        aria-label={`Run collection ${col.name}`}
+                      >
+                        Run
+                      </button>
+                      <button
+                        type="button"
                         className={styles.iconDeleteBtn}
                         onClick={() => onDeleteCollection(col.id)}
                         title="Delete collection"
@@ -402,7 +413,7 @@ export default function Sidebar({
             <path d="M6 5.5v3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
             <circle cx="6" cy="4" r="0.6" fill="currentColor" />
           </svg>
-          <span>Phase 4 — Environments &amp; Variables</span>
+          <span>Phase 5 — Response Testing</span>
         </div>
       </div>
 

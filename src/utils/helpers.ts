@@ -59,6 +59,7 @@ export function createDefaultRequest(partial?: Partial<RequestConfig>): RequestC
     ],
     body: createDefaultBody(),
     auth: createDefaultAuth(),
+    tests: '',
     timeout: 30000,
     followRedirects: true,
     createdAt: now,

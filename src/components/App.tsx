@@ -6,6 +6,9 @@ import type {
   HistoryEntry,
   Environment,
   KeyValuePair,
+  AssertionResult,
+  CollectionRunState,
+  CollectionRunRequestResult,
 } from '../types/request';
 import {
   createDefaultRequest,
@@ -15,6 +18,7 @@ import {
   generateId,
 } from '../utils/helpers';
 import { sendRequest } from '../engine/httpClient';
+import { runResponseAssertions } from '../engine/testRunner';
 import {
   loadWorkspace,
   saveWorkspace,
@@ -33,6 +37,7 @@ import Sidebar from './Sidebar';
 import RequestBuilder from './RequestBuilder';
 import ResponseViewer from './ResponseViewer';
 import EnvironmentModal from './EnvironmentModal';
+import CollectionRunnerModal from './CollectionRunnerModal';
 import styles from './App.module.css';
 
 // ============================================================
@@ -50,6 +55,8 @@ export default function App() {
   const [environments, setEnvironments] = useState<Environment[]>([]);
   const [activeEnvironmentId, setActiveEnvironmentId] = useState<string | null>(null);
   const [envModalOpen, setEnvModalOpen] = useState(false);
+  const [testResults, setTestResults] = useState<Record<string, AssertionResult[]>>({});
+  const [collectionRun, setCollectionRun] = useState<CollectionRunState | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const abortControllersRef = useRef<Record<string, AbortController>>({});
   const hydratedRef = useRef(false);
@@ -75,6 +82,7 @@ export default function App() {
         const normalized = ws.requests.map((r) => ({
           ...r,
           auth: r.auth ?? createDefaultAuth(),
+          tests: r.tests ?? '',
         }));
         setRequests(normalized);
         const validActive = normalized.some((r) => r.id === ws.activeRequestId)
@@ -120,6 +128,13 @@ export default function App() {
           : r
       )
     );
+    if (updates.tests !== undefined) {
+      setTestResults((prev) => {
+        const next = { ...prev };
+        delete next[activeRequestId];
+        return next;
+      });
+    }
   }, [activeRequestId]);
 
   // Send the HTTP request
@@ -139,6 +154,12 @@ export default function App() {
 
     const envVars = buildVariableMap(activeEnvironment);
     const result = await sendRequest(activeRequest, controller.signal, envVars);
+    setTestResults((prev) => ({
+      ...prev,
+      [activeRequestId]: result.response
+        ? runResponseAssertions(activeRequest.tests ?? '', result.response)
+        : [],
+    }));
 
     // Clean up controller reference if it's still the active one
     if (abortControllersRef.current[activeRequestId] === controller) {
@@ -169,6 +190,53 @@ export default function App() {
       void addHistoryEntry(entry);
     }
   }, [activeRequest, activeRequestId, activeEnvironment]);
+
+  const handleRunCollection = useCallback(async (collection: Collection) => {
+    const run: CollectionRunState = {
+      collectionName: collection.name,
+      status: 'running',
+      results: [],
+    };
+    setCollectionRun(run);
+    const results: CollectionRunRequestResult[] = [];
+    const envVars = buildVariableMap(activeEnvironment);
+
+    for (const request of collection.requests) {
+      let itemResult: CollectionRunRequestResult;
+      if (!request.url.trim()) {
+        itemResult = {
+          requestId: request.id,
+          requestName: request.name,
+          status: 'failed',
+          assertions: [],
+          error: 'Request URL is empty.',
+        };
+      } else {
+        const result = await sendRequest(request, undefined, envVars);
+        const assertions = result.response
+          ? runResponseAssertions(request.tests ?? '', result.response)
+          : [];
+        const status = result.error || assertions.some((assertion) => !assertion.passed)
+          ? 'failed'
+          : assertions.length === 0
+          ? 'skipped'
+          : 'passed';
+        itemResult = {
+          requestId: request.id,
+          requestName: request.name,
+          status,
+          assertions,
+          ...(result.error ? { error: result.error.message } : {}),
+        };
+        setTestResults((prev) => ({ ...prev, [request.id]: assertions }));
+      }
+
+      results.push(itemResult);
+      setCollectionRun({ ...run, results: [...results] });
+    }
+
+    setCollectionRun({ ...run, status: 'completed', results });
+  }, [activeEnvironment]);
 
   // Cancel the in-flight HTTP request for the active tab
   const handleCancel = useCallback(() => {
@@ -401,7 +469,7 @@ export default function App() {
               Envs
             </button>
           </div>
-          <span className={styles.phase}>Phase 4</span>
+          <span className={styles.phase}>Phase 5</span>
         </div>
       </header>
 
@@ -420,6 +488,7 @@ export default function App() {
             onCloseRequest={handleCloseRequest}
             onCreateCollection={handleCreateCollection}
             onDeleteCollection={handleDeleteCollection}
+            onRunCollection={handleRunCollection}
             onOpenSavedRequest={handleOpenSavedRequest}
             onDeleteSavedRequest={handleDeleteSavedRequest}
             onDeleteHistoryEntry={handleDeleteHistoryEntry}
@@ -462,7 +531,11 @@ export default function App() {
               onCancel={handleCancel}
               onSaveToCollection={handleSaveToCollection}
             />
-            <ResponseViewer state={activeState} onCancel={handleCancel} />
+            <ResponseViewer
+              state={activeState}
+              testResults={testResults[activeRequestId] ?? []}
+              onCancel={handleCancel}
+            />
           </div>
         </main>
       </div>
@@ -476,6 +549,12 @@ export default function App() {
           onUpdateEnvironment={handleUpdateEnvironment}
           onDeleteEnvironment={handleDeleteEnvironment}
           onClose={() => setEnvModalOpen(false)}
+        />
+      )}
+      {collectionRun && (
+        <CollectionRunnerModal
+          run={collectionRun}
+          onClose={() => setCollectionRun(null)}
         />
       )}
     </div>

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import type { RequestState, ResponseTabId, BodyViewMode } from '../types/request';
+import type { RequestState, ResponseTabId, BodyViewMode, AssertionResult } from '../types/request';
 import {
   getStatusColor,
   formatBytes,
@@ -18,14 +18,16 @@ const RESPONSE_TABS: { id: ResponseTabId; label: string }[] = [
   { id: 'body', label: 'Body' },
   { id: 'headers', label: 'Headers' },
   { id: 'timing', label: 'Timing' },
+  { id: 'tests', label: 'Tests' },
 ];
 
 interface ResponseViewerProps {
   state: RequestState;
+  testResults?: AssertionResult[];
   onCancel?: () => void;
 }
 
-export default function ResponseViewer({ state, onCancel }: ResponseViewerProps) {
+export default function ResponseViewer({ state, testResults = [], onCancel }: ResponseViewerProps) {
   const [activeTab, setActiveTab] = useState<ResponseTabId>('body');
   const [viewMode, setViewMode] = useState<BodyViewMode>('pretty');
   const [wordWrap, setWordWrap] = useState(false);
@@ -135,6 +137,11 @@ export default function ResponseViewer({ state, onCancel }: ResponseViewerProps)
             {tab.id === 'headers' && (
               <span className={styles.tabBadge}>{headerPairs.length}</span>
             )}
+            {tab.id === 'tests' && testResults.length > 0 && (
+              <span className={styles.tabBadge}>
+                {testResults.filter((result) => result.passed).length}/{testResults.length}
+              </span>
+            )}
           </button>
         ))}
 
@@ -202,7 +209,43 @@ export default function ResponseViewer({ state, onCancel }: ResponseViewerProps)
         {activeTab === 'timing' && (
           <TimingPanel timing={response.timing} />
         )}
+        {activeTab === 'tests' && (
+          <TestsPanel results={testResults} />
+        )}
       </div>
+    </div>
+  );
+}
+
+function TestsPanel({ results }: { results: AssertionResult[] }) {
+  if (results.length === 0) {
+    return (
+      <div className={styles.testsEmpty}>
+        Add assertions in the request's Tests tab, then send the request to validate its response.
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.testsPanel} aria-live="polite">
+      <div className={styles.testsSummary}>
+        {results.filter((result) => result.passed).length} of {results.length} assertions passed
+      </div>
+      {results.map((result) => (
+        <div
+          key={`${result.line}-${result.assertion}`}
+          className={`${styles.testResult} ${result.passed ? styles.testPassed : styles.testFailed}`}
+        >
+          <span className={styles.testIcon} aria-label={result.passed ? 'Passed' : 'Failed'}>
+            {result.passed ? '✓' : '×'}
+          </span>
+          <div className={styles.testText}>
+            <code>{result.assertion}</code>
+            <span>{result.message}</span>
+          </div>
+          <span className={styles.testLine}>L{result.line}</span>
+        </div>
+      ))}
     </div>
   );
 }
