@@ -69,4 +69,4 @@
 - **Build results:** Static project-site build passed on Node.js 22.23.4. The deployment workflow publishes only `dist/`; the local backend is excluded.
 - **Security:** All five GitHub Actions are pinned to immutable release commit SHAs.
 - **Remaining issues:** GitHub Pages source must be set to GitHub Actions in repository settings; a remote Pages deployment has not been run or verified.
-- **Git commit:** Pending Stage 13 commit.
+- **Git commit:** `8d1d8d276b639f3bbb51f1c9944faaa54475b0ba`
