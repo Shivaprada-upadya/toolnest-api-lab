@@ -58,3 +58,15 @@
 - **Remaining issues:** Live PostgreSQL migration/integration was not tested because no database URL was provided. Multi-user authentication and UI synchronization remain out of scope.
 - **Reports:** Session artifacts include the initial CVE scan, clean rescan, final clean report, and fix summary.
 - **Git commit:** `a1c1354f18425ca47541dbd53cdc02787b0a5b3c`
+
+## Stage 13 — Deployment
+
+- **Date:** 2026-12-02
+- **Files created:** `.github/workflows/deploy.yml`
+- **Files modified:** `astro.config.mjs`, `src/layouts/Layout.astro`, `README.md`, `PROJECT_STATUS.md`, `REQUIREMENTS_TRACEABILITY.md`, `ROADMAP.md`, `TESTING.md`, `CHANGELOG.md`, `DEVELOPMENT_LOG.md`
+- **Features implemented:** Pinned GitHub Actions workflow for static GitHub Pages deployment; configurable Astro project base path; favicon URL follows the configured base.
+- **Tests executed:** Type-check and all 13 automated tests passed; built with `BASE_PATH=/toolnest-api-lab` and verified script, stylesheet, and favicon URL prefixes; browser smoke-tested the Astro app and Collections tab.
+- **Build results:** Static project-site build passed on Node.js 22.23.4. The deployment workflow publishes only `dist/`; the local backend is excluded.
+- **Security:** All five GitHub Actions are pinned to immutable release commit SHAs.
+- **Remaining issues:** GitHub Pages source must be set to GitHub Actions in repository settings; a remote Pages deployment has not been run or verified.
+- **Git commit:** Pending Stage 13 commit.

@@ -19,3 +19,5 @@
 | ST11-04 | Synchronize browser workspace with backend | Not implemented | UI remains backed by IndexedDB | NOT IMPLEMENTED |
 | ST12-01 | Remediate known npm dependency CVEs | `package.json`, `package-lock.json` | Appmod final scan and `npm audit` report zero findings | VERIFIED |
 | ST12-02 | Review SQL injection, command injection, path traversal, and XSS boundaries | Backend API and browser response rendering | Manual review of SQL parameterization, fixed route/file paths, non-shell cURL parsing, React escaping, and sandboxed HTML preview; no confirmed findings | VERIFIED |
+| ST13-01 | Build and publish the static app to GitHub Pages | `.github/workflows/deploy.yml` | Workflow builds and uploads `dist/`; actual remote deployment requires Pages configuration | IMPLEMENTED |
+| ST13-02 | Support GitHub Pages project-site base paths | `astro.config.mjs`, `src/layouts/Layout.astro` | `/toolnest-api-lab` build output contains correctly prefixed script, CSS, and favicon URLs | VERIFIED |

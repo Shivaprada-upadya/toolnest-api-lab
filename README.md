@@ -47,6 +47,12 @@ npm run build
 
 `npm run dev` starts the local development server. `npm run build` creates the static production build in `dist/`.
 
+## Deployment
+
+The pinned GitHub Actions workflow in `.github/workflows/deploy.yml` builds and publishes the static frontend to GitHub Pages on pushes to `main` or manual dispatch. In repository settings, configure **Pages → Build and deployment → Source** to **GitHub Actions**. The build uses the repository base path automatically.
+
+Only the static frontend is published. The optional PostgreSQL API is not built or deployed; it remains loopback-only and must not be exposed publicly.
+
 ## Optional local PostgreSQL backend
 
 The backend is a single-user local API for collections and environments. It binds only to `127.0.0.1`; it has no user authentication and must not be exposed publicly. The browser workspace still reads and writes IndexedDB—API sync is not wired into the UI.

@@ -10,7 +10,7 @@ Stage order follows the product development brief.
 | 10 | Import and export | Implemented; supported formats tested |
 | 11 | Backend and PostgreSQL | Local-only API and schema implemented; UI sync and authenticated multi-user access deferred |
 | 12 | Quality and security audit | Dependency CVEs remediated; focused CWE source review completed |
-| 13 | Deployment | NOT STARTED |
+| 13 | Deployment | Static GitHub Pages workflow and base-path support implemented; publication requires repository Pages configuration |
 | 14 | Final product audit | NOT STARTED |
 
 ## Stage 10 scope and limitations
@@ -35,3 +35,9 @@ The existing UI still uses IndexedDB and does not sync to this API. Do not expos
 - Dependency CVEs were scanned with the GitHub Security Advisories assessment and `npm audit`; both final scans report zero known findings.
 - The vulnerable Astro/Vite build chain was upgraded to patched releases, including required major versions. Node.js `>=22.23.4` is now required.
 - Manual CWE review covered path traversal, command injection, cross-site scripting, and SQL injection. No confirmed instances were found in the reviewed paths.
+
+## Stage 13 scope and limitations
+
+- GitHub Actions builds and publishes the static frontend on `main` pushes or manual dispatch; action versions are pinned to immutable commit SHAs.
+- Astro base-path support is configured from the GitHub Pages output and verified with a project-site build.
+- The workflow publishes only `dist/`. The loopback-only PostgreSQL API is excluded; actual GitHub Pages activation and publication require repository settings and were not verified here.

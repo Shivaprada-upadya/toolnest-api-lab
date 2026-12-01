@@ -1,8 +1,8 @@
 # Project Status
 
 **Updated:** 2026-12-02
-**Current stage:** Stage 12 — Quality and Security Audit
-**Overall:** Stages 9–12 are implemented within documented scope. Live PostgreSQL validation, UI sync, multi-user authentication, and Stages 13–14 remain.
+**Current stage:** Stage 13 — Deployment
+**Overall:** Stages 9–12 are validated. Static GitHub Pages workflow and base-path support are implemented; actual Pages activation/publication has not been verified. Live PostgreSQL validation, UI sync, multi-user authentication, and Stage 14 remain.
 
 ## Delivered
 
@@ -11,6 +11,7 @@
 - Safe response assertion DSL, per-request test results, and sequential collection runs.
 - Validated Postman, native ToolNest, OpenAPI 3 JSON, and cURL import/export flows.
 - Optional loopback-only PostgreSQL API and schema migration for collections and environments.
+- Pinned GitHub Actions workflow for deploying the static app to GitHub Pages.
 
 ## Stage 9–11 verification
 
@@ -44,3 +45,12 @@ Automated tests cover assertion evaluation, import/export formats, validation, s
 | Appmod CVE assessment | Initial scan found 33 advisories across 5 dependencies; final scan clean |
 | CWE source review | No confirmed path traversal, command injection, XSS, or SQL injection in reviewed paths |
 | Framework build and tests on supported Node.js | Passed on Node.js 22.23.4 |
+
+## Stage 13 deployment verification
+
+| Check | Result |
+|---|---|
+| Static build with `/toolnest-api-lab` base path | Passed; asset and favicon paths verified |
+| Astro development browser smoke test | Passed; app rendered and Collections tab responded |
+| GitHub Pages workflow execution | Not run against GitHub; repository Pages source must be set to GitHub Actions |
+| Backend included in deployment artifact | No; workflow publishes only `dist/` |

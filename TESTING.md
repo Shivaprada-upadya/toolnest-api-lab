@@ -21,6 +21,7 @@ Backend tests start the API on an ephemeral loopback port and use a fake Postgre
 - Production build: Astro static build.
 - Optional backend API: tested with a fake PostgreSQL pool; live database integration requires a configured `DATABASE_URL`.
 - Dependency audit: `npm audit` should report zero known vulnerabilities for the lockfile.
+- GitHub Pages build: set `BASE_PATH=/toolnest-api-lab`, run `npm run build`, and verify generated `dist/index.html` asset URLs use that prefix.
 - Browser verification: transfer UI and testing workflow exercised with the integrated browser and mocked HTTP responses.
 - Linting and automated browser tests: not configured yet.
 
